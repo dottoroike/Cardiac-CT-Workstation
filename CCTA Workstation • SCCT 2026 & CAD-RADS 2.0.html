@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCTA Workstation • SCCT 2026 &amp; CAD-RADS 2.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+    .coronary-seg {
+      cursor: pointer;
+      transition: stroke-width 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+    .coronary-seg:hover {
+      filter: brightness(1.25) drop-shadow(0 0 6px rgba(34, 211, 238, 0.7));
+    }
+
+    @media print {
+      @page { margin: 10mm; size: A4 portrait; }
+      body { background: #ffffff !important; color: #0f172a !important; font-size: 10pt !important; }
+      .no-print { display: none !important; }
+      .print-only-block { display: block !important; width: 100% !important; max-width: 100% !important; padding: 0 !important; }
+      textarea#reportOutput {
+        border: 1px solid #94a3b8 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        height: auto !important;
+        min-height: 520px !important;
+        font-size: 9.2pt !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-cyan-500 selection:text-white">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="flex items-center gap-2.5 bg-slate-900 dark:bg-slate-800 text-white border border-cyan-500/40 px-4 py-3 rounded-xl shadow-2xl text-sm font-medium">
+      <svg class="w-5 h-5 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastMessage">Aksi berhasil dijalankan!</span>
+    </div>
+  </div>
+
+  <!-- HEADER & PRESETS -->
+  <header class="no-print sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 id="appTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                Cardiac CT Workstation • SCCT 2026 &amp; CAD-RADS 2.0
+              </h1>
+              <span class="hidden md:inline-flex px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30">
+                18-SEG | FFR-CT 2026
+              </span>
+            </div>
+            <p id="appSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">
+              Konsensus Pelaporan SCCT 2026 • CAD-RADS 2.0 • Konsensus FFR-CT SCCT/SCAI/ACC 2026
+            </p>
+          </div>
+        </div>
+
+        <!-- Toolbar Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Language Segmented Toggle (ID | EN) -->
+          <div role="group" aria-label="Language Switcher" class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
+            <button type="button" id="langIdBtn" onclick="setLanguage('id')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white shadow-sm transition cursor-pointer">
+              ID • Indonesia
+            </button>
+            <button type="button" id="langEnBtn" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              EN • English
+            </button>
+          </div>
+
+          <button type="button" onclick="copyReport()" class="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <span data-i18n="btnCopy">Salin Laporan</span>
+          </button>
+
+          <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span data-i18n="btnPrint">Cetak / PDF</span>
+          </button>
+
+          <button type="button" onclick="resetAll()" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-xs font-semibold cursor-pointer">
+            <span data-i18n="btnReset">Reset</span>
+          </button>
+
+          <button type="button" onclick="toggleTheme()" title="Dark / Light Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+            <svg id="sunIcon" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="moonIcon" class="w-4 h-4 text-slate-700 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Clinical Presets -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+        <span data-i18n="presetLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+          Preset Klinis (6 Skenario):
+        </span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="applyPreset('normal')" data-i18n="preset1" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+            1. Normal (CAD-RADS 0)
+          </button>
+          <button type="button" onclick="applyPreset('hrp_nonobstructive')" data-i18n="preset2" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition cursor-pointer">
+            2. Non-Obstruktif + HRP (2/P2/HRP)
+          </button>
+          <button type="button" onclick="applyPreset('ffr_positive')" data-i18n="preset3" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 transition cursor-pointer">
+            3. pLAD + FFR-CT Positif (3/P2/HRP/I+)
+          </button>
+          <button type="button" onclick="applyPreset('severe_3vd')" data-i18n="preset4" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 transition cursor-pointer">
+            4. Penyakit Berat 3-VD / LM (4B/P4)
+          </button>
+          <button type="button" onclick="applyPreset('cabg_stent')" data-i18n="preset5" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 transition cursor-pointer">
+            5. Pasca-CABG &amp; Stent (3/P3/S/G)
+          </button>
+          <button type="button" onclick="applyPreset('anomalous_rca')" data-i18n="preset6" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 transition cursor-pointer">
+            6. Anomali RCA Interarterial (1/P1/E)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="print-only-block max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN: 5-TAB WORKSTATION (7 Cols) -->
+      <div class="no-print xl:col-span-7 space-y-4">
+
+        <!-- 5-Tab Navigation -->
+        <nav class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <button type="button" id="tabBtn1" onclick="switchTab(1)" data-i18n="tab1" class="tab-btn px-2.5 py-2.5 rounded-xl text-xs font-bold bg-cyan-600 text-white shadow-sm transition text-center leading-tight cursor-pointer">
+            1. Teknik &amp; Kualitas
+          </button>
+          <button type="button" id="tabBtn2" onclick="switchTab(2)" data-i18n="tab2" class="tab-btn px-2.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-center leading-tight cursor-pointer">
+            2. CACS &amp; Burden P
+          </button>
+          <button type="button" id="tabBtn3" onclick="switchTab(3)" data-i18n="tab3" class="tab-btn px-2.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-center leading-tight cursor-pointer">
+            3. 18-Segmen &amp; HRP
+          </button>
+          <button type="button" id="tabBtn4" onclick="switchTab(4)" data-i18n="tab4" class="tab-btn px-2.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-center leading-tight cursor-pointer">
+            4. FFR-CT 2026
+          </button>
+          <button type="button" id="tabBtn5" onclick="switchTab(5)" data-i18n="tab5" class="tab-btn col-span-2 sm:col-span-1 px-2.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-center leading-tight cursor-pointer">
+            5. Non-Koroner
+          </button>
+        </nav>
+
+        <!-- ==================== TAB 1: CLINICAL, TECHNIQUE & IMAGE QUALITY ==================== -->
+        <section id="tabPanel1" class="tab-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 data-i18n="t1Title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Indikasi Klinis, Protokol Akuisisi &amp; Kualitas Citra (SCCT 2026)
+              </h2>
+              <p data-i18n="t1Sub" class="text-xs text-slate-500 dark:text-slate-400">
+                Dokumentasi wajib parameter pemindaian, artefak, dan kelayakan analisis FFR-CT
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">TAB 1 / 5</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="clinicalPathway" data-i18n="lblPathway" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                Jalur Klinis Pasien (Penentu Alur CAD-RADS 2.0)
+              </label>
+              <select id="clinicalPathway" onchange="updateState('pathway', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs font-semibold focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                <option value="stable" data-i18n="optStable">Nyeri Dada Stabil / Suspek PJK Kronis (Rawat Jalan)</option>
+                <option value="acute" data-i18n="optAcute">Nyeri Dada Akut / Suspek Sindrom Koroner Akut (IGD)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="indicationText" data-i18n="lblIndication" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                Indikasi Spesifik Pemeriksaan
+              </label>
+              <input type="text" id="indicationText" oninput="updateState('indication', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs font-medium focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="scanProtocol" data-i18n="lblProtocol" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                Protokol Akuisisi ECG-Gating
+              </label>
+              <select id="scanProtocol" onchange="updateState('protocol', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs font-medium focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                <option value="Prospective ECG-triggered axial">Prospective ECG-Triggered Axial (Step-and-Shoot)</option>
+                <option value="Prospective high-pitch helical">Prospective High-Pitch Helical (Flash / Dual-Source)</option>
+                <option value="Retrospective ECG-gated helical">Retrospective ECG-Gated Helical (ECG Dose Modulation)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="scannerTech" data-i18n="lblScanner" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                Platform Detektor CT (SCCT 2026)
+              </label>
+              <select id="scannerTech" onchange="updateState('scannerTech', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs font-medium focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                <option value="Energy-Integrating Detector (EID) Wide-Detector">Energy-Integrating Detector (EID) Wide-Detector MDCT</option>
+                <option value="Photon-Counting Detector CT (PCD-CT) Ultra-High Resolution">Photon-Counting Detector CT (PCD-CT / UHR 0.2 mm)</option>
+                <option value="Dual-Energy / Spectral CT">Dual-Energy / Spectral CT (Virtual Monoenergetic)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- HR & Radiation Dose Calculator -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <label data-i18n="lblHr" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Denyut Jantung (HR)</label>
+              <div class="flex items-center gap-1">
+                <input type="number" id="hrInput" min="30" max="180" oninput="updateState('hr', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-mono font-bold" />
+                <span class="text-[10px] text-slate-400">bpm</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <label data-i18n="lblDlp" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">DLP Total</label>
+              <div class="flex items-center gap-1">
+                <input type="number" id="dlpInput" min="0" max="5000" oninput="updateState('dlp', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-mono font-bold" />
+                <span class="text-[10px] text-slate-400">mGy·cm</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <label data-i18n="lblKFactor" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Faktor k (ICRP)</label>
+              <select id="kFactorSelect" onchange="updateState('kFactor', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-mono font-bold">
+                <option value="0.014">0.014 (ICRP 103)</option>
+                <option value="0.026">0.026 (Cardiac)</option>
+              </select>
+            </div>
+
+            <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
+              <span data-i18n="lblEffDose" class="block text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 mb-1">Dosis Efektif</span>
+              <div id="effectiveDoseVal" class="text-base font-mono font-extrabold text-cyan-600 dark:text-cyan-400">
+                2.52 mSv
+              </div>
+              <span class="text-[10px] text-slate-400">DLP &times; k</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer">
+              <input type="checkbox" id="betaBlockerCheck" onchange="updateState('betaBlocker', this.checked)" class="rounded accent-cyan-500 w-4 h-4" />
+              <div class="text-xs">
+                <div data-i18n="lblBetaTitle" class="font-bold">Beta-Blocker Premedikasi</div>
+                <div data-i18n="lblBetaSub" class="text-[10px] text-slate-500">Kontrol laju nadi optimal (&lt;65 bpm)</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer">
+              <input type="checkbox" id="nitroCheck" onchange="updateState('nitro', this.checked)" class="rounded accent-cyan-500 w-4 h-4" />
+              <div class="text-xs">
+                <div data-i18n="lblNitroTitle" class="font-bold">Sublingual Nitroglycerin (0.4–0.8 mg)</div>
+                <div data-i18n="lblNitroSub" class="text-[10px] text-slate-500">Vasodilatasi koroner maksimal (wajib utk FFR-CT)</div>
+              </div>
+            </label>
+          </div>
+
+          <!-- Likert Score & Artifacts -->
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label data-i18n="lblLikert" class="text-xs font-bold text-slate-700 dark:text-slate-200">
+                Skor Kualitas Citra (SCCT Likert 1–4)
+              </label>
+              <span id="likertBadge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                Skor 4: Sangat Baik (Diagnostik Penuh)
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="likert" value="4" onchange="updateState('likert', 4)" class="peer sr-only" />
+                <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/10 text-center transition">
+                  <div data-i18n="lk4Title" class="text-xs font-bold">4 • Sangat Baik</div>
+                  <div data-i18n="lk4Sub" class="text-[10px] text-slate-500">Tanpa artefak</div>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="likert" value="3" onchange="updateState('likert', 3)" class="peer sr-only" />
+                <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-cyan-500 peer-checked:bg-cyan-500/10 text-center transition">
+                  <div data-i18n="lk3Title" class="text-xs font-bold">3 • Baik</div>
+                  <div data-i18n="lk3Sub" class="text-[10px] text-slate-500">Artefak minor</div>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="likert" value="2" onchange="updateState('likert', 2)" class="peer sr-only" />
+                <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-amber-500 peer-checked:bg-amber-500/10 text-center transition">
+                  <div data-i18n="lk2Title" class="text-xs font-bold">2 • Cukup</div>
+                  <div data-i18n="lk2Sub" class="text-[10px] text-slate-500">Terbatas fokal</div>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="likert" value="1" onchange="updateState('likert', 1)" class="peer sr-only" />
+                <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-rose-500 peer-checked:bg-rose-500/10 text-center transition">
+                  <div data-i18n="lk1Title" class="text-xs font-bold">1 • Non-Diagnostik</div>
+                  <div data-i18n="lk1Sub" class="text-[10px] text-slate-500">Tidak terukur</div>
+                </div>
+              </label>
+            </div>
+
+            <div>
+              <span data-i18n="lblArtifacts" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">
+                Checklist Artefak Teknis (Memengaruhi Validitas Lumen &amp; FFR-CT)
+              </span>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                  <input type="checkbox" id="artMotion" onchange="toggleArtifact('motion', this.checked)" class="rounded accent-amber-500" />
+                  <span data-i18n="artMotion">Motion / Blurring</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                  <input type="checkbox" id="artStep" onchange="toggleArtifact('step', this.checked)" class="rounded accent-amber-500" />
+                  <span data-i18n="artStep">Step / Misalignment</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                  <input type="checkbox" id="artBlooming" onchange="toggleArtifact('blooming', this.checked)" class="rounded accent-amber-500" />
+                  <span data-i18n="artBlooming">Calcium Blooming</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                  <input type="checkbox" id="artOpac" onchange="toggleArtifact('opacification', this.checked)" class="rounded accent-amber-500" />
+                  <span data-i18n="artOpac">Opasifikasi Rendah</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="ffrValidityAlert" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-900 dark:text-amber-200"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: CACS AGATSTON & PLAQUE BURDEN P1-P4 ==================== -->
+        <section id="tabPanel2" class="tab-panel hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 data-i18n="t2Title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Coronary Artery Calcium Score (CACS) &amp; Overall Plaque Burden (P1–P4)
+              </h2>
+              <p data-i18n="t2Sub" class="text-xs text-slate-500 dark:text-slate-400">
+                Rekonsiliasi otomatis kategori P berdasarkan skor Agatston dan Segment Involvement Score (SIS)
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">TAB 2 / 5</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <label class="flex items-center gap-2.5 cursor-pointer">
+              <input type="checkbox" id="cacsPerformedCheck" checked onchange="updateState('cacsPerformed', this.checked)" class="rounded accent-cyan-500 w-4 h-4" />
+              <span data-i18n="lblCacsCheck" class="text-xs font-bold text-slate-800 dark:text-slate-100">
+                Non-Contrast Calcium Score (Agatston) Dilakukan
+              </span>
+            </label>
+            <span data-i18n="lblCacsNote" class="text-[11px] text-slate-400">Jika tidak dilakukan, kategori P dihitung dari SIS</span>
+          </div>
+
+          <div id="cacsInputsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">LM (Left Main)</label>
+              <input type="number" id="cacsLm" min="0" max="10000" oninput="updateCacs('lm', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-mono font-bold" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">LAD + Diagonal</label>
+              <input type="number" id="cacsLad" min="0" max="10000" oninput="updateCacs('lad', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-mono font-bold" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">LCx + OM</label>
+              <input type="number" id="cacsLcx" min="0" max="10000" oninput="updateCacs('lcx', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-mono font-bold" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">RCA + PDA/PLB</label>
+              <input type="number" id="cacsRca" min="0" max="10000" oninput="updateCacs('rca', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-mono font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <span data-i18n="cardTotalCacs" class="text-[11px] font-medium text-slate-500">Total Agatston Score</span>
+              <div id="totalCacsDisplay" class="text-xl font-mono font-extrabold text-slate-900 dark:text-white mt-0.5">0</div>
+              <span id="cacsCategoryLabel" class="text-[10px] font-semibold text-cyan-600 dark:text-cyan-400">Tidak ada kalsifikasi</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <span class="text-[11px] font-medium text-slate-500">Segment Involvement (SIS)</span>
+              <div id="sisDisplay" class="text-xl font-mono font-extrabold text-slate-900 dark:text-white mt-0.5">0 / 18</div>
+              <span data-i18n="cardSisSub" class="text-[10px] text-slate-400">Jumlah segmen berplak</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <span class="text-[11px] font-medium text-slate-500">Segment Stenosis (SSS)</span>
+              <div id="sssDisplay" class="text-xl font-mono font-extrabold text-slate-900 dark:text-white mt-0.5">0 / 54</div>
+              <span data-i18n="cardSssSub" class="text-[10px] text-slate-400">Skor kumulatif derajat plak</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40">
+              <span data-i18n="cardPCat" class="text-[11px] font-bold text-cyan-700 dark:text-cyan-300">Kategori Burden (P)</span>
+              <div id="pCategoryDisplay" class="text-xl font-mono font-extrabold text-cyan-600 dark:text-cyan-400 mt-0.5">P0</div>
+              <span id="pCategoryBasis" class="text-[10px] text-slate-600 dark:text-slate-300">Zero Plaque</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+            <div data-i18n="pRuleTitle" class="font-bold text-slate-800 dark:text-slate-100">Aturan Rekonsiliasi Plaque Burden (CAD-RADS 2.0 / SCCT 2026):</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 font-mono">
+              <div data-i18n="pRule1">• <strong>P1 (Mild):</strong> CACS 1–100 atau SIS &le; 2 segmen</div>
+              <div data-i18n="pRule2">• <strong>P2 (Moderate):</strong> CACS 101–300 atau SIS 3–4 segmen</div>
+              <div data-i18n="pRule3">• <strong>P3 (Severe):</strong> CACS 301–999 atau SIS 5–7 segmen</div>
+              <div data-i18n="pRule4">• <strong>P4 (Extensive):</strong> CACS &ge; 1000 atau SIS &ge; 8 segmen</div>
+            </div>
+            <p data-i18n="pRuleFoot" class="text-[11px] text-slate-500 pt-1">
+              *Jika CACS dan SIS menunjukkan kategori berbeda, sistem otomatis mengambil kategori tertinggi.
+            </p>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: 18-SEGMENT ANALYSIS, HRP, STENT S, GRAFT G & EXCEPTIONS E ==================== -->
+        <section id="tabPanel3" class="tab-panel hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 data-i18n="t3Title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Evaluasi 18-Segmen Koroner SCCT, HRP, Stent (S), Graft (G) &amp; Modifier (E)
+              </h2>
+              <p data-i18n="t3Sub" class="text-xs text-slate-500 dark:text-slate-400">
+                Pilih segmen dari daftar atau klik langsung pada diagram pohon koroner di samping
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label data-i18n="lblDominance" class="text-xs font-semibold text-slate-500">Dominansi:</label>
+              <select id="dominanceSelect" onchange="updateState('dominance', this.value)" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold">
+                <option value="Right">Right Dominant</option>
+                <option value="Left">Left Dominant</option>
+                <option value="Co-dominant">Co-Dominant</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Filter & 18-Segment Grid -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="setVesselFilter('ALL')" id="fltALL" data-i18n="fltAll" class="flt-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white cursor-pointer">Semua (18)</button>
+                <button type="button" onclick="setVesselFilter('LM')" id="fltLM" class="flt-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">LM (5)</button>
+                <button type="button" onclick="setVesselFilter('LAD')" id="fltLAD" class="flt-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">LAD (6–10)</button>
+                <button type="button" onclick="setVesselFilter('LCx')" id="fltLCx" class="flt-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">LCx/RI (11–18)</button>
+                <button type="button" onclick="setVesselFilter('RCA')" id="fltRCA" class="flt-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">RCA (1–4, 16)</button>
+              </div>
+              <button type="button" onclick="resetCurrentSegment()" data-i18n="btnResetSeg" class="text-xs font-semibold text-rose-500 hover:underline cursor-pointer">
+                Reset Segmen Ini
+              </button>
+            </div>
+
+            <div id="segmentSelectorGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+          </div>
+
+          <!-- Active Segment Editor -->
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border-2 border-cyan-500/40 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span data-i18n="activeSegTag" class="text-[10px] font-mono uppercase tracking-wider text-cyan-600 dark:text-cyan-400 font-bold">Segmen Aktif Diedit</span>
+                <h3 id="activeSegHeader" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                  Segmen 6 — Proximal LAD (pLAD)
+                </h3>
+              </div>
+              <span id="activeSegHrpBadge" class="hidden px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-600 text-white">
+                HIGH-RISK PLAQUE (HRP)
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="segStenosis" data-i18n="lblStenosis" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  Derajat Stenosis Lumen
+                </label>
+                <select id="segStenosis" onchange="updateActiveSeg('stenosis', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+                  <option value="0" data-i18n="stOpt0">0% — Normal / Tanpa Plak</option>
+                  <option value="1" data-i18n="stOpt1">1–24% — Minimal (Plak tanpa stenosis bermakna)</option>
+                  <option value="2" data-i18n="stOpt2">25–49% — Mild (Stenosis ringan)</option>
+                  <option value="3" data-i18n="stOpt3">50–69% — Moderate (Stenosis sedang)</option>
+                  <option value="4" data-i18n="stOpt4">70–99% — Severe (Stenosis berat)</option>
+                  <option value="5" data-i18n="stOpt5">100% — Total Occlusion (CTO / Oklusi Akut)</option>
+                  <option value="N" data-i18n="stOptN">Non-Diagnostik (Artefak / Tidak Terevaluasi)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="segPlaqueType" data-i18n="lblPlaqueType" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  Komposisi Plak (SCCT 2026)
+                </label>
+                <select id="segPlaqueType" onchange="updateActiveSeg('plaqueType', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+                  <option value="none" data-i18n="plqNone">Tidak Ada Plak</option>
+                  <option value="calcified" data-i18n="plqCalc">Calcified Plaque (Plak Kalsifikasi)</option>
+                  <option value="non_calcified" data-i18n="plqNonCalc">Non-Calcified Plaque (Plak Lunak / Fibrolipid)</option>
+                  <option value="mixed" data-i18n="plqMixed">Mixed / Partially Calcified Plaque (Campuran)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 4 HRP Features -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span data-i18n="lblHrpHeader" class="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  4 Fitur High-Risk Plaque / Vulnerable Plaque (Otomatis HRP jika &ge; 2 fitur)
+                </span>
+                <span id="hrpCountText" class="text-[11px] font-mono font-bold text-slate-500">0 / 4</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
+                  <input type="checkbox" id="hrpRemodel" onchange="updateActiveSegHrp('remodeling', this.checked)" class="mt-0.5 rounded accent-rose-500" />
+                  <div>
+                    <div class="font-bold">Positive Remodeling (RI &ge; 1.1)</div>
+                    <div data-i18n="hrpRemodelSub" class="text-[10px] text-slate-500">Ekspansi luar dinding pembuluh di lokasi plak</div>
+                  </div>
+                </label>
+
+                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
+                  <input type="checkbox" id="hrpLap" onchange="updateActiveSegHrp('lap', this.checked)" class="mt-0.5 rounded accent-rose-500" />
+                  <div>
+                    <div class="font-bold">Low-Attenuation Plaque (&lt; 30 HU)</div>
+                    <div data-i18n="hrpLapSub" class="text-[10px] text-slate-500">Inti nekrotik kaya lipid berdensitas rendah</div>
+                  </div>
+                </label>
+
+                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
+                  <input type="checkbox" id="hrpSpotty" onchange="updateActiveSegHrp('spotty', this.checked)" class="mt-0.5 rounded accent-rose-500" />
+                  <div>
+                    <div class="font-bold">Spotty Calcification (&lt; 3 mm)</div>
+                    <div data-i18n="hrpSpottySub" class="text-[10px] text-slate-500">Kalsifikasi fokal kecil tertanam di plak non-kalsifikasi</div>
+                  </div>
+                </label>
+
+                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
+                  <input type="checkbox" id="hrpNapkin" onchange="updateActiveSegHrp('napkin', this.checked)" class="mt-0.5 rounded accent-rose-500" />
+                  <div>
+                    <div class="font-bold">Napkin-Ring Sign</div>
+                    <div data-i18n="hrpNapkinSub" class="text-[10px] text-slate-500">Inti rendah atenuasi dikelilingi cincin lebih tinggi</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Stent In-Segment (Modifier S) -->
+            <div class="pt-2 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-indigo-700 dark:text-indigo-300">
+                <input type="checkbox" id="segHasStent" onchange="updateActiveSeg('hasStent', this.checked)" class="rounded accent-indigo-500 w-4 h-4" />
+                <span data-i18n="lblStentCheck">Terdapat Stent Koroner di Segmen Ini (Modifier S)</span>
+              </label>
+
+              <div id="stentStatusBox" class="opacity-45 pointer-events-none transition">
+                <select id="segStentStatus" onchange="updateActiveSeg('stentStatus', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+                  <option value="patent" data-i18n="stentPatent">Stent Patent (Tanpa ISR)</option>
+                  <option value="isr_mild" data-i18n="stentIsrMild">In-Stent Restenosis (ISR) Ringan (&lt;50%)</option>
+                  <option value="isr_mod" data-i18n="stentIsrMod">In-Stent Restenosis (ISR) Sedang (50–69%)</option>
+                  <option value="isr_severe" data-i18n="stentIsrSev">In-Stent Restenosis (ISR) Berat (70–99%)</option>
+                  <option value="occluded" data-i18n="stentOcc">Stent Occluded (100%)</option>
+                  <option value="non_evaluable" data-i18n="stentNonEval">Stent Non-Evaluabel (Blooming Metalik)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bypass Grafts Manager (Modifier G) -->
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 data-i18n="graftTitle" class="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Manajer Coronary Artery Bypass Grafts — CABG (Modifier G)
+                </h4>
+                <p data-i18n="graftSub" class="text-[11px] text-slate-500">Tambahkan graft arteri/vena; stenosis graft &ge;50% memengaruhi kategori CAD-RADS</p>
+              </div>
+              <button type="button" onclick="addGraft()" data-i18n="btnAddGraft" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition shrink-0 cursor-pointer">
+                + Tambah Graft
+              </button>
+            </div>
+            <div id="graftListContainer" class="space-y-2"></div>
+          </div>
+
+          <!-- Non-Atherosclerotic Exceptions (Modifier E) -->
+          <div class="p-4 rounded-2xl bg-purple-500/5 dark:bg-purple-500/10 border border-purple-500/30 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 data-i18n="excTitle" class="text-xs font-bold text-purple-800 dark:text-purple-300">
+                Non-Atherosclerotic Coronary Exceptions (Modifier E)
+              </h4>
+              <span id="modEBadge" data-i18n="modEActive" class="hidden px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-600 text-white">MODIFIER E AKTIF</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="excAnomaly" onchange="toggleException('anomaly', this.checked)" class="rounded accent-purple-500" />
+                <span>Anomalous Coronary Origin / Malignant Interarterial Course</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="excScad" onchange="toggleException('scad', this.checked)" class="rounded accent-purple-500" />
+                <span>Spontaneous Coronary Artery Dissection (SCAD)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="excAneurysm" onchange="toggleException('aneurysm', this.checked)" class="rounded accent-purple-500" />
+                <span>Coronary Artery Aneurysm / Ectasia (&ge;1.5&times; diameter)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="excBridging" onchange="toggleException('bridging', this.checked)" class="rounded accent-purple-500" />
+                <span>Myocardial Bridging (Deep / Tunneled Segment)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="excFistula" onchange="toggleException('fistula', this.checked)" class="rounded accent-purple-500" />
+                <span>Coronary Cameral / Arteriovenous Fistula</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="excVasculitis" onchange="toggleException('vasculitis', this.checked)" class="rounded accent-purple-500" />
+                <span>Coronary Vasculitis / Kawasaki Sequelae</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: FFR-CT & STRESS CTP PHYSIOLOGY ==================== -->
+        <section id="tabPanel4" class="tab-panel hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 data-i18n="t4Title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Fisiologi Non-Invasif: FFR-CT &amp; Stress Myocardial CTP (Konsensus 2026)
+              </h2>
+              <p data-i18n="t4Sub" class="text-xs text-slate-500 dark:text-slate-400">
+                Standar SCCT/SCAI/ACC 2026: Pengukuran spesifik lesi pada 2 cm distal dari batas stenosis
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">TAB 4 / 5</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <label class="flex items-center gap-2.5 cursor-pointer">
+              <input type="checkbox" id="ffrPerformedCheck" onchange="updateFfrState('performed', this.checked)" class="rounded accent-cyan-500 w-4 h-4" />
+              <span data-i18n="lblFfrCheck" class="text-xs font-bold text-slate-800 dark:text-slate-100">
+                Analisis FFR-CT / Stress CTP Dilakukan (Modifier Ischemia: I+ / I- / I+/-)
+              </span>
+            </label>
+            <button type="button" onclick="addFfrMeasurement()" data-i18n="btnAddFfr" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer">
+              + Tambah Pengukuran Lesi
+            </button>
+          </div>
+
+          <div id="ffrBodyBox" class="space-y-4 opacity-45 pointer-events-none transition">
+            <div id="ffrListContainer" class="space-y-2.5"></div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Stress Myocardial CT Perfusion (CTP)
+                </label>
+                <span data-i18n="lblCtpSub" class="text-[10px] text-slate-500">Opsional bila FFR-CT borderline atau kalsifikasi berat</span>
+              </div>
+              <select id="stressCtpSelect" onchange="updateFfrState('stressCtp', this.value)" class="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+                <option value="none" data-i18n="ctpNone">Tidak Dilakukan</option>
+                <option value="negative" data-i18n="ctpNeg">Negatif — Perfusi Miokardium Homogen</option>
+                <option value="positive" data-i18n="ctpPos">Positif — Defek Perfusi Reversibel (Iskemia)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs space-y-1.5">
+            <div data-i18n="ffrGuideTitle" class="font-bold text-cyan-800 dark:text-cyan-200">
+              Panduan Interpretasi FFR-CT (Konsensus SCCT / SCAI / ACC 2026):
+            </div>
+            <ul class="space-y-1 text-[11px] text-slate-700 dark:text-slate-300 list-disc pl-4">
+              <li data-i18n="ffrGuide1"><strong>Lokasi Pengukuran:</strong> Nilai FFR-CT wajib diambil <strong>2 cm distal</strong> dari batas hilir plak/stenosis fokal.</li>
+              <li data-i18n="ffrGuide2"><strong>FFR-CT &le; 0.75 (Modifier I+):</strong> Positif iskemia spesifik lesi — rujuk angiografi koroner invasif (ICA).</li>
+              <li data-i18n="ffrGuide3"><strong>FFR-CT 0.76 – 0.80 (Modifier I+/-):</strong> Zona abu-abu (<em>borderline</em>) — integrasikan gradien <strong>&Delta;FFR (&ge;0.06)</strong>, lokasi proksimal, dan gejala.</li>
+              <li data-i18n="ffrGuide4"><strong>FFR-CT &gt; 0.80 (Modifier I-):</strong> Negatif iskemia — tatalaksana dengan terapi medis optimal (OMT).</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: NON-CORONARY & EXTRACARDIAC FINDINGS ==================== -->
+        <section id="tabPanel5" class="tab-panel hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 data-i18n="t5Title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Evaluasi Struktur Non-Koroner Kardiak &amp; Temuan Ekstrakardiak
+              </h2>
+              <p data-i18n="t5Sub" class="text-xs text-slate-500 dark:text-slate-400">
+                Wajib dilaporkan per SCCT 2026: tanda remote MI, fungsi ruang jantung, katup, aorta &amp; paru
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">TAB 5 / 5</span>
+          </div>
+
+          <div class="space-y-2">
+            <span data-i18n="lblMyoTitle" class="block text-xs font-bold text-slate-700 dark:text-slate-200">
+              Miokardium &amp; Tanda Infark Miokard Lama (Remote MI — SCCT 2026)
+            </span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                <input type="checkbox" id="myoNormal" checked onchange="toggleMyo('normal', this.checked)" class="rounded accent-emerald-500" />
+                <span data-i18n="myoNorm">Miokardium Normal (Ketebalan &amp; perfusi homogen)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                <input type="checkbox" id="myoFatty" onchange="toggleMyo('fatty', this.checked)" class="rounded accent-amber-500" />
+                <span>Subendocardial Fatty Metaplasia (Lipomatous)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                <input type="checkbox" id="myoThinning" onchange="toggleMyo('thinning', this.checked)" class="rounded accent-amber-500" />
+                <span data-i18n="myoThin">Penipisan Dinding Miokardium / Aneurisma LV</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                <input type="checkbox" id="myoCalc" onchange="toggleMyo('calc', this.checked)" class="rounded accent-amber-500" />
+                <span data-i18n="myoCalc">Kalsifikasi Miokardial / Trombus Apikal LV</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label data-i18n="lblChambers" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Ruang Jantung</label>
+              <select id="chambersSelect" onchange="updateNonCor('chambers', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium">
+                <option value="normal" data-i18n="chNorm">Ukuran Normal</option>
+                <option value="la_dil" data-i18n="chLa">Dilatasi Atrium Kiri (LA)</option>
+                <option value="lv_dil" data-i18n="chLv">Dilatasi Ventrikel Kiri (LV)</option>
+                <option value="lvh" data-i18n="chLvh">Hipertrofi LV (LVH)</option>
+              </select>
+            </div>
+
+            <div>
+              <label data-i18n="lblValves" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Katup Aorta &amp; Mitral</label>
+              <select id="valvesSelect" onchange="updateNonCor('valves', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium">
+                <option value="normal" data-i18n="vlNorm">Normal (Aorta Trikuspid)</option>
+                <option value="av_mild" data-i18n="vlAvMild">Kalsifikasi Ringan Katup Aorta</option>
+                <option value="av_sev" data-i18n="vlAvSev">Kalsifikasi Berat Katup Aorta</option>
+                <option value="bav" data-i18n="vlBav">Katup Aorta Bikuspid (BAV)</option>
+                <option value="mac" data-i18n="vlMac">Mitral Annular Calcification (MAC)</option>
+              </select>
+            </div>
+
+            <div>
+              <label data-i18n="lblPericardium" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Perikardium</label>
+              <select id="pericardiumSelect" onchange="updateNonCor('pericardium', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium">
+                <option value="normal" data-i18n="pcNorm">Normal (Tanpa Efusi)</option>
+                <option value="eff_min" data-i18n="pcMin">Efusi Perikardium Minimal</option>
+                <option value="eff_mod" data-i18n="pcMod">Efusi Perikardium Sedang–Besar</option>
+                <option value="calc" data-i18n="pcCalc">Kalsifikasi Perikardium</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center justify-between mb-1">
+                <label data-i18n="lblAorta" class="text-xs font-bold text-slate-700 dark:text-slate-200">Aorta Asendens (mm)</label>
+                <span id="aortaStatusTag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Normal (&lt;40 mm)</span>
+              </div>
+              <input type="number" id="aortaInput" min="15" max="100" step="0.5" oninput="updateNonCor('aortaMm', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-mono font-bold" />
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Main Pulmonary Artery (mm)</label>
+                <span id="mpaStatusTag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Normal (&le;29 mm)</span>
+              </div>
+              <input type="number" id="mpaInput" min="12" max="70" step="0.5" oninput="updateNonCor('mpaMm', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-mono font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label for="extracardiacInput" data-i18n="lblExtracardiac" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+              Temuan Ekstrakardiak Toraks (Paru, Mediastinum, Tulang &amp; Abdomen Atas)
+            </label>
+            <textarea id="extracardiacInput" rows="2" oninput="updateNonCor('extracardiac', this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-cyan-500 focus:outline-none"></textarea>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: SVG DIAGRAM, CAD-RADS 2.0 BANNER & BILINGUAL REPORT GENERATOR (5 Cols) -->
+      <div class="xl:col-span-5 space-y-5">
+
+        <!-- CARD 1: Interactive SVG 18-Segment SCCT Tree -->
+        <section class="no-print bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              <h3 data-i18n="svgMapTitle" class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Peta Interaktif 18-Segmen SCCT
+              </h3>
+            </div>
+            <span id="svgDominanceTag" class="text-[11px] font-mono font-semibold text-cyan-600 dark:text-cyan-400">
+              Right Dominant
+            </span>
+          </div>
+
+          <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-[16/11] flex items-center justify-center">
+            <div id="svgClickHint" class="absolute top-2 left-3 text-[10px] font-mono text-cyan-400/80 pointer-events-none">
+              KLIK SEGMEN UNTUK EDIT
+            </div>
+            <div id="svgSelectedTag" class="absolute top-2 right-3 text-[10px] font-mono text-amber-300 pointer-events-none">
+              Aktif: Seg 6 (pLAD)
+            </div>
+
+            <svg id="coronaryTreeSvg" viewBox="0 0 460 315" class="w-full h-full">
+              <rect width="460" height="315" fill="#070b14" />
+              <circle cx="220" cy="42" r="24" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+              <text x="220" y="45" fill="#cbd5e1" font-size="8.5" font-family="JetBrains Mono" font-weight="bold" text-anchor="middle">AORTA</text>
+              <g id="svgGraftsLayer"></g>
+              <g id="svgSegmentsLayer"></g>
+              <g id="svgMarkersLayer"></g>
+            </svg>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 text-[10px] font-mono">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>0%</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>1–24%</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>25–49%</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>50–69%</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>70–99%</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-700"></span>100%</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>N</span>
+          </div>
+        </section>
+
+        <!-- CARD 2: CAD-RADS 2.0 & SCCT 2026 Classification Banner -->
+        <section id="cadradsCard" class="no-print rounded-2xl border-2 border-cyan-500/60 bg-white dark:bg-slate-900 p-5 shadow-md space-y-3.5 transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span data-i18n="cadCardLabel" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                Klasifikasi Lengkap SCCT 2026 / CAD-RADS 2.0
+              </span>
+              <div id="finalCodeDisplay" class="text-xl sm:text-2xl font-mono font-extrabold tracking-tight text-cyan-600 dark:text-cyan-400 mt-0.5 break-words">
+                CAD-RADS 0 / P0
+              </div>
+              <div id="finalSeveritySubtitle" class="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">
+                Tidak Tampak Plak Maupun Stenosis (0%)
+              </div>
+            </div>
+            <span id="pathwayBadge" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shrink-0">
+              Nyeri Dada Stabil
+            </span>
+          </div>
+
+          <div id="activeModifiersBadges" class="flex flex-wrap gap-1.5"></div>
+
+          <div id="clinicalRecBox" class="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 space-y-1.5">
+            <div data-i18n="recHeader" class="text-[11px] font-extrabold uppercase tracking-wide text-cyan-700 dark:text-cyan-300">
+              Rekomendasi Manajemen Klinis (SCCT 2026 &amp; CAD-RADS 2.0)
+            </div>
+            <p id="clinicalRecText" class="text-xs text-slate-800 dark:text-slate-100 leading-relaxed"></p>
+          </div>
+        </section>
+
+        <!-- CARD 3: Bilingual Structured Report Generator -->
+        <section class="print-only-block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <h3 data-i18n="reportCardTitle" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                Laporan Terstruktur CCTA
+              </h3>
+            </div>
+
+            <div class="no-print flex flex-wrap items-center gap-1.5">
+              <!-- Synced Report Language Toggle -->
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+                <button type="button" id="repLangIdBtn" onclick="setLanguage('id')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-cyan-600 text-white transition cursor-pointer">ID</button>
+                <button type="button" id="repLangEnBtn" onclick="setLanguage('en')" class="px-2 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">EN</button>
+              </div>
+
+              <select id="reportModeSelect" onchange="refreshAll()" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                <option value="concise" data-i18n="repMode1">1. Concise Report (SCCT 2026)</option>
+                <option value="comprehensive" data-i18n="repMode2">2. Comprehensive Detailed Report</option>
+                <option value="impression" data-i18n="repMode3">3. Impression &amp; CAD-RADS Summary</option>
+              </select>
+            </div>
+          </div>
+
+          <textarea id="reportOutput" rows="16" readonly class="w-full rounded-xl border border-slate-200 dark:border-slate-700/90 bg-slate-50 dark:bg-slate-950 p-3 text-xs font-mono leading-relaxed text-slate-800 dark:text-slate-200 focus:outline-none resize-y"></textarea>
+
+          <div class="no-print flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="text-[10.5px] text-slate-400">
+              SCCT 2026 Update • CAD-RADS 2.0 • SCCT/SCAI/ACC 2026 FFR-CT
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyReport()" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <span data-i18n="btnCopy">Salin Laporan</span>
+              </button>
+              <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition cursor-pointer">
+                <span data-i18n="btnPrint">Cetak / PDF</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ==================== CENTRALIZED I18N DICTIONARY ====================
+    const I18N = {
+      id: {
+        appSubtitle: 'Konsensus Pelaporan SCCT 2026 • CAD-RADS 2.0 • Konsensus FFR-CT SCCT/SCAI/ACC 2026',
+        btnCopy: 'Salin Laporan',
+        btnPrint: 'Cetak / PDF',
+        btnReset: 'Reset',
+        presetLabel: 'Preset Klinis (6 Skenario):',
+        preset1: '1. Normal (CAD-RADS 0)',
+        preset2: '2. Non-Obstruktif + HRP (2/P2/HRP)',
+        preset3: '3. pLAD + FFR-CT Positif (3/P2/HRP/I+)',
+        preset4: '4. Penyakit Berat 3-VD / LM (4B/P4)',
+        preset5: '5. Pasca-CABG & Stent (3/P3/S/G)',
+        preset6: '6. Anomali RCA Interarterial (1/P1/E)',
+        tab1: '1. Teknik & Kualitas',
+        tab2: '2. CACS & Burden P',
+        tab3: '3. 18-Segmen & HRP',
+        tab4: '4. FFR-CT 2026',
+        tab5: '5. Non-Koroner',
+        t1Title: 'Indikasi Klinis, Protokol Akuisisi & Kualitas Citra (SCCT 2026)',
+        t1Sub: 'Dokumentasi wajib parameter pemindaian, artefak, dan kelayakan analisis FFR-CT',
+        lblPathway: 'Jalur Klinis Pasien (Penentu Alur CAD-RADS 2.0)',
+        optStable: 'Nyeri Dada Stabil / Suspek PJK Kronis (Rawat Jalan)',
+        optAcute: 'Nyeri Dada Akut / Suspek Sindrom Koroner Akut (IGD)',
+        lblIndication: 'Indikasi Spesifik Pemeriksaan',
+        lblProtocol: 'Protokol Akuisisi ECG-Gating',
+        lblScanner: 'Platform Detektor CT (SCCT 2026)',
+        lblHr: 'Denyut Jantung (HR)',
+        lblDlp: 'DLP Total',
+        lblKFactor: 'Faktor k (ICRP)',
+        lblEffDose: 'Dosis Efektif',
+        lblBetaTitle: 'Beta-Blocker Premedikasi',
+        lblBetaSub: 'Kontrol laju nadi optimal (<65 bpm)',
+        lblNitroTitle: 'Sublingual Nitroglycerin (0.4–0.8 mg)',
+        lblNitroSub: 'Vasodilatasi koroner maksimal (wajib utk FFR-CT)',
+        lblLikert: 'Skor Kualitas Citra (SCCT Likert 1–4)',
+        lk4Title: '4 • Sangat Baik',
+        lk4Sub: 'Tanpa artefak',
+        lk3Title: '3 • Baik',
+        lk3Sub: 'Artefak minor',
+        lk2Title: '2 • Cukup',
+        lk2Sub: 'Terbatas fokal',
+        lk1Title: '1 • Non-Diagnostik',
+        lk1Sub: 'Tidak terukur',
+        likertBadge4: 'Skor 4: Sangat Baik (Diagnostik Penuh)',
+        likertBadge3: 'Skor 3: Baik (Artefak Minor)',
+        likertBadge2: 'Skor 2: Cukup (Terbatas Fokal)',
+        likertBadge1: 'Skor 1: Non-Diagnostik',
+        lblArtifacts: 'Checklist Artefak Teknis (Memengaruhi Validitas Lumen & FFR-CT)',
+        artMotion: 'Motion / Blurring',
+        artStep: 'Step / Misalignment',
+        artBlooming: 'Calcium Blooming',
+        artOpac: 'Opasifikasi Rendah',
+        ffrWarn: '<strong>Peringatan SCCT/SCAI/ACC 2026:</strong> Terdeteksi faktor yang menurunkan reliabilitas <strong>FFR-CT</strong> (kualitas citra Likert &le;2, motion/step/blooming, atau tanpa vasodilatasi nitrogliserin). Evaluasi batas lumen secara hati-hati.',
+        t2Title: 'Coronary Artery Calcium Score (CACS) & Overall Plaque Burden (P1–P4)',
+        t2Sub: 'Rekonsiliasi otomatis kategori P berdasarkan skor Agatston dan Segment Involvement Score (SIS)',
+        lblCacsCheck: 'Non-Contrast Calcium Score (Agatston) Dilakukan',
+        lblCacsNote: 'Jika tidak dilakukan, kategori P dihitung dari SIS',
+        cardTotalCacs: 'Total Agatston Score',
+        cardSisSub: 'Jumlah segmen berplak',
+        cardSssSub: 'Skor kumulatif derajat plak',
+        cardPCat: 'Kategori Burden (P)',
+        pRuleTitle: 'Aturan Rekonsiliasi Plaque Burden (CAD-RADS 2.0 / SCCT 2026):',
+        pRule1: '• <strong>P1 (Mild):</strong> CACS 1–100 atau SIS &le; 2 segmen',
+        pRule2: '• <strong>P2 (Moderate):</strong> CACS 101–300 atau SIS 3–4 segmen',
+        pRule3: '• <strong>P3 (Severe):</strong> CACS 301–999 atau SIS 5–7 segmen',
+        pRule4: '• <strong>P4 (Extensive):</strong> CACS &ge; 1000 atau SIS &ge; 8 segmen',
+        pRuleFoot: '*Jika CACS dan SIS menunjukkan kategori berbeda, sistem otomatis mengambil kategori tertinggi.',
+        t3Title: 'Evaluasi 18-Segmen Koroner SCCT, HRP, Stent (S), Graft (G) & Modifier (E)',
+        t3Sub: 'Pilih segmen dari daftar atau klik langsung pada diagram pohon koroner di samping',
+        lblDominance: 'Dominansi:',
+        fltAll: 'Semua (18)',
+        btnResetSeg: 'Reset Segmen Ini',
+        activeSegTag: 'Segmen Aktif Diedit',
+        lblStenosis: 'Derajat Stenosis Lumen',
+        stOpt0: '0% — Normal / Tanpa Plak',
+        stOpt1: '1–24% — Minimal (Plak tanpa stenosis bermakna)',
+        stOpt2: '25–49% — Mild (Stenosis ringan)',
+        stOpt3: '50–69% — Moderate (Stenosis sedang)',
+        stOpt4: '70–99% — Severe (Stenosis berat)',
+        stOpt5: '100% — Total Occlusion (CTO / Oklusi Akut)',
+        stOptN: 'Non-Diagnostik (Artefak / Tidak Terevaluasi)',
+        lblPlaqueType: 'Komposisi Plak (SCCT 2026)',
+        plqNone: 'Tidak Ada Plak',
+        plqCalc: 'Calcified Plaque (Plak Kalsifikasi)',
+        plqNonCalc: 'Non-Calcified Plaque (Plak Lunak / Fibrolipid)',
+        plqMixed: 'Mixed / Partially Calcified Plaque (Campuran)',
+        lblHrpHeader: '4 Fitur High-Risk Plaque / Vulnerable Plaque (Otomatis HRP jika ≥ 2 fitur)',
+        hrpRemodelSub: 'Ekspansi luar dinding pembuluh di lokasi plak',
+        hrpLapSub: 'Inti nekrotik kaya lipid berdensitas rendah',
+        hrpSpottySub: 'Kalsifikasi fokal kecil tertanam di plak non-kalsifikasi',
+        hrpNapkinSub: 'Inti rendah atenuasi dikelilingi cincin lebih tinggi',
+        lblStentCheck: 'Terdapat Stent Koroner di Segmen Ini (Modifier S)',
+        stentPatent: 'Stent Patent (Tanpa ISR)',
+        stentIsrMild: 'In-Stent Restenosis (ISR) Ringan (<50%)',
+        stentIsrMod: 'In-Stent Restenosis (ISR) Sedang (50–69%)',
+        stentIsrSev: 'In-Stent Restenosis (ISR) Berat (70–99%)',
+        stentOcc: 'Stent Occluded (100%)',
+        stentNonEval: 'Stent Non-Evaluabel (Blooming Metalik)',
+        graftTitle: 'Manajer Coronary Artery Bypass Grafts — CABG (Modifier G)',
+        graftSub: 'Tambahkan graft arteri/vena; stenosis graft ≥50% memengaruhi kategori CAD-RADS',
+        btnAddGraft: '+ Tambah Graft',
+        noGraftText: 'Tidak ada bypass graft terpasang.',
+        excTitle: 'Non-Atherosclerotic Coronary Exceptions (Modifier E)',
+        modEActive: 'MODIFIER E AKTIF',
+        t4Title: 'Fisiologi Non-Invasif: FFR-CT & Stress Myocardial CTP (Konsensus 2026)',
+        t4Sub: 'Standar SCCT/SCAI/ACC 2026: Pengukuran spesifik lesi pada 2 cm distal dari batas stenosis',
+        lblFfrCheck: 'Analisis FFR-CT / Stress CTP Dilakukan (Modifier Ischemia: I+ / I- / I+/-)',
+        btnAddFfr: '+ Tambah Pengukuran Lesi',
+        noFfrText: 'Belum ada pengukuran FFR-CT 2 cm distal ditambahkan.',
+        lblCtpSub: 'Opsional bila FFR-CT borderline atau kalsifikasi berat',
+        ctpNone: 'Tidak Dilakukan',
+        ctpNeg: 'Negatif — Perfusi Miokardium Homogen',
+        ctpPos: 'Positif — Defek Perfusi Reversibel (Iskemia)',
+        ffrGuideTitle: 'Panduan Interpretasi FFR-CT (Konsensus SCCT / SCAI / ACC 2026):',
+        ffrGuide1: '<strong>Lokasi Pengukuran:</strong> Nilai FFR-CT wajib diambil <strong>2 cm distal</strong> dari batas hilir plak/stenosis fokal.',
+        ffrGuide2: '<strong>FFR-CT &le; 0.75 (Modifier I+):</strong> Positif iskemia spesifik lesi — rujuk angiografi koroner invasif (ICA).',
+        ffrGuide3: '<strong>FFR-CT 0.76 – 0.80 (Modifier I+/-):</strong> Zona abu-abu (<em>borderline</em>) — integrasikan gradien <strong>&Delta;FFR (&ge;0.06)</strong>, lokasi proksimal, dan gejala.',
+        ffrGuide4: '<strong>FFR-CT &gt; 0.80 (Modifier I-):</strong> Negatif iskemia — tatalaksana dengan terapi medis optimal (OMT).',
+        t5Title: 'Evaluasi Struktur Non-Koroner Kardiak & Temuan Ekstrakardiak',
+        t5Sub: 'Wajib dilaporkan per SCCT 2026: tanda remote MI, fungsi ruang jantung, katup, aorta & paru',
+        lblMyoTitle: 'Miokardium & Tanda Infark Miokard Lama (Remote MI — SCCT 2026)',
+        myoNorm: 'Miokardium Normal (Ketebalan & perfusi homogen)',
+        myoThin: 'Penipisan Dinding Miokardium / Aneurisma LV',
+        myoCalc: 'Kalsifikasi Miokardial / Trombus Apikal LV',
+        lblChambers: 'Ruang Jantung',
+        chNorm: 'Ukuran Normal',
+        chLa: 'Dilatasi Atrium Kiri (LA)',
+        chLv: 'Dilatasi Ventrikel Kiri (LV)',
+        chLvh: 'Hipertrofi LV (LVH)',
+        lblValves: 'Katup Aorta & Mitral',
+        vlNorm: 'Normal (Aorta Trikuspid)',
+        vlAvMild: 'Kalsifikasi Ringan Katup Aorta',
+        vlAvSev: 'Kalsifikasi Berat Katup Aorta',
+        vlBav: 'Katup Aorta Bikuspid (BAV)',
+        vlMac: 'Mitral Annular Calcification (MAC)',
+        lblPericardium: 'Perikardium',
+        pcNorm: 'Normal (Tanpa Efusi)',
+        pcMin: 'Efusi Perikardium Minimal',
+        pcMod: 'Efusi Perikardium Sedang–Besar',
+        pcCalc: 'Kalsifikasi Perikardium',
+        lblAorta: 'Aorta Asendens (mm)',
+        lblExtracardiac: 'Temuan Ekstrakardiak Toraks (Paru, Mediastinum, Tulang & Abdomen Atas)',
+        svgMapTitle: 'Peta Interaktif 18-Segmen SCCT',
+        svgClickHint: 'KLIK SEGMEN UNTUK EDIT',
+        cadCardLabel: 'Klasifikasi Lengkap SCCT 2026 / CAD-RADS 2.0',
+        recHeader: 'Rekomendasi Manajemen Klinis (SCCT 2026 & CAD-RADS 2.0)',
+        reportCardTitle: 'Laporan Terstruktur CCTA',
+        repMode1: '1. Laporan Ringkas (Concise SCCT 2026)',
+        repMode2: '2. Laporan Lengkap (Comprehensive Detailed)',
+        repMode3: '3. Ringkasan Kesan & CAD-RADS 2.0',
+        noModifiers: 'Tanpa Modifier Tambahan',
+        pathwayStableBadge: 'Nyeri Dada Stabil',
+        pathwayAcuteBadge: 'Nyeri Dada Akut (IGD)',
+        toastCopied: 'Laporan CCTA (Bahasa Indonesia) berhasil disalin!',
+        toastLang: 'Bahasa antarmuka & laporan diubah ke Bahasa Indonesia (ID).'
+      },
+      en: {
+        appSubtitle: 'SCCT 2026 Reporting Consensus • CAD-RADS 2.0 • SCCT/SCAI/ACC 2026 FFR-CT Consensus',
+        btnCopy: 'Copy Report',
+        btnPrint: 'Print / PDF',
+        btnReset: 'Reset',
+        presetLabel: 'Clinical Presets (6 Scenarios):',
+        preset1: '1. Normal (CAD-RADS 0)',
+        preset2: '2. Non-Obstructive + HRP (2/P2/HRP)',
+        preset3: '3. pLAD + Positive FFR-CT (3/P2/HRP/I+)',
+        preset4: '4. Severe 3-VD / LM (4B/P4)',
+        preset5: '5. Post-CABG & Stent (3/P3/S/G)',
+        preset6: '6. Anomalous RCA Interarterial (1/P1/E)',
+        tab1: '1. Technique & Quality',
+        tab2: '2. CACS & Burden P',
+        tab3: '3. 18-Segment & HRP',
+        tab4: '4. FFR-CT 2026',
+        tab5: '5. Non-Coronary',
+        t1Title: 'Clinical Indication, Acquisition Protocol & Image Quality (SCCT 2026)',
+        t1Sub: 'Mandatory documentation of scan parameters, artifacts, and FFR-CT modeling suitability',
+        lblPathway: 'Patient Clinical Pathway (CAD-RADS 2.0 Management Branch)',
+        optStable: 'Stable Chest Pain / Suspected Chronic CAD (Outpatient)',
+        optAcute: 'Acute Chest Pain / Suspected Acute Coronary Syndrome (ED)',
+        lblIndication: 'Specific Clinical Indication',
+        lblProtocol: 'ECG-Gating Acquisition Protocol',
+        lblScanner: 'CT Detector Platform (SCCT 2026)',
+        lblHr: 'Mean Heart Rate (HR)',
+        lblDlp: 'Total DLP',
+        lblKFactor: 'k-Factor (ICRP)',
+        lblEffDose: 'Effective Dose',
+        lblBetaTitle: 'Premedication Beta-Blocker',
+        lblBetaSub: 'Optimal heart rate control (<65 bpm)',
+        lblNitroTitle: 'Sublingual Nitroglycerin (0.4–0.8 mg)',
+        lblNitroSub: 'Maximal coronary vasodilation (mandatory for FFR-CT)',
+        lblLikert: 'Image Quality Score (SCCT 4-Point Likert)',
+        lk4Title: '4 • Excellent',
+        lk4Sub: 'Artifact-free',
+        lk3Title: '3 • Good',
+        lk3Sub: 'Minor artifacts',
+        lk2Title: '2 • Fair',
+        lk2Sub: 'Focally limited',
+        lk1Title: '1 • Non-Diagnostic',
+        lk1Sub: 'Unevaluable',
+        likertBadge4: 'Score 4: Excellent (Fully Diagnostic)',
+        likertBadge3: 'Score 3: Good (Minor Artifacts)',
+        likertBadge2: 'Score 2: Fair (Focally Limited)',
+        likertBadge1: 'Score 1: Non-Diagnostic',
+        lblArtifacts: 'Technical Artifact Checklist (Impacts Lumen & FFR-CT Validity)',
+        artMotion: 'Motion / Blurring',
+        artStep: 'Step / Misalignment',
+        artBlooming: 'Calcium Blooming',
+        artOpac: 'Low Opacification',
+        ffrWarn: '<strong>SCCT/SCAI/ACC 2026 Warning:</strong> Factors reducing <strong>FFR-CT</strong> reliability detected (Likert &le;2, motion/step/blooming, or lack of sublingual nitroglycerin). Carefully verify luminal boundaries.',
+        t2Title: 'Coronary Artery Calcium Score (CACS) & Overall Plaque Burden (P1–P4)',
+        t2Sub: 'Automated reconciliation of P-category using Agatston score and Segment Involvement Score (SIS)',
+        lblCacsCheck: 'Non-Contrast Calcium Score (Agatston) Performed',
+        lblCacsNote: 'If omitted, P-category is derived from SIS',
+        cardTotalCacs: 'Total Agatston Score',
+        cardSisSub: 'Number of plaque-bearing segments',
+        cardSssSub: 'Cumulative stenosis severity score',
+        cardPCat: 'Plaque Burden (P)',
+        pRuleTitle: 'Plaque Burden Reconciliation Rules (CAD-RADS 2.0 / SCCT 2026):',
+        pRule1: '• <strong>P1 (Mild):</strong> CACS 1–100 or SIS &le; 2 segments',
+        pRule2: '• <strong>P2 (Moderate):</strong> CACS 101–300 or SIS 3–4 segments',
+        pRule3: '• <strong>P3 (Severe):</strong> CACS 301–999 or SIS 5–7 segments',
+        pRule4: '• <strong>P4 (Extensive):</strong> CACS &ge; 1000 or SIS &ge; 8 segments',
+        pRuleFoot: '*When CACS and SIS fall into different tiers, the highest overall plaque burden category is assigned.',
+        t3Title: '18-Segment SCCT Tree Analysis, HRP, Stent (S), Graft (G) & Exceptions (E)',
+        t3Sub: 'Select a segment from the grid or click directly on the coronary tree diagram',
+        lblDominance: 'Dominance:',
+        fltAll: 'All (18)',
+        btnResetSeg: 'Reset Segment',
+        activeSegTag: 'Active Segment Under Edit',
+        lblStenosis: 'Luminal Stenosis Severity',
+        stOpt0: '0% — Normal / No Plaque',
+        stOpt1: '1–24% — Minimal (Plaque without significant stenosis)',
+        stOpt2: '25–49% — Mild Stenosis',
+        stOpt3: '50–69% — Moderate Stenosis',
+        stOpt4: '70–99% — Severe Stenosis',
+        stOpt5: '100% — Total Occlusion (CTO / Acute Occlusion)',
+        stOptN: 'Non-Diagnostic (Artifact / Unevaluable)',
+        lblPlaqueType: 'Plaque Composition (SCCT 2026)',
+        plqNone: 'No Plaque',
+        plqCalc: 'Calcified Plaque',
+        plqNonCalc: 'Non-Calcified Plaque (Soft / Fibrolipid)',
+        plqMixed: 'Mixed / Partially Calcified Plaque',
+        lblHrpHeader: '4 High-Risk Plaque / Vulnerable Plaque Features (Auto-HRP if ≥ 2 features)',
+        hrpRemodelSub: 'Outward vessel wall expansion at plaque site',
+        hrpLapSub: 'Lipid-rich necrotic core with attenuation <30 HU',
+        hrpSpottySub: 'Focal punctate calcium (<3 mm) within non-calcified plaque',
+        hrpNapkinSub: 'Low-attenuation core surrounded by higher-attenuation rim',
+        lblStentCheck: 'Coronary Stent Present in This Segment (Modifier S)',
+        stentPatent: 'Stent Patent (No ISR)',
+        stentIsrMild: 'Mild In-Stent Restenosis (<50%)',
+        stentIsrMod: 'Moderate In-Stent Restenosis (50–69%)',
+        stentIsrSev: 'Severe In-Stent Restenosis (70–99%)',
+        stentOcc: 'Stent Occluded (100%)',
+        stentNonEval: 'Stent Non-Evaluable (Metallic Blooming)',
+        graftTitle: 'Coronary Artery Bypass Grafts — CABG Manager (Modifier G)',
+        graftSub: 'Add arterial/venous conduits; graft stenosis ≥50% updates overall CAD-RADS grade',
+        btnAddGraft: '+ Add Graft',
+        noGraftText: 'No bypass grafts present.',
+        excTitle: 'Non-Atherosclerotic Coronary Exceptions (Modifier E)',
+        modEActive: 'MODIFIER E ACTIVE',
+        t4Title: 'Non-Invasive Physiology: FFR-CT & Stress Myocardial CTP (2026 Consensus)',
+        t4Sub: 'SCCT/SCAI/ACC 2026 Standard: Lesion-specific measurement 2 cm distal to stenosis border',
+        lblFfrCheck: 'FFR-CT / Stress CTP Analysis Performed (Ischemia Modifier: I+ / I- / I+/-)',
+        btnAddFfr: '+ Add Lesion Measurement',
+        noFfrText: 'No 2 cm distal FFR-CT lesion measurements added yet.',
+        lblCtpSub: 'Optional if FFR-CT is borderline or heavy calcification exists',
+        ctpNone: 'Not Performed',
+        ctpNeg: 'Negative — Homogeneous Myocardial Perfusion',
+        ctpPos: 'Positive — Reversible Perfusion Defect (Ischemia)',
+        ffrGuideTitle: 'FFR-CT Interpretation Guidance (SCCT / SCAI / ACC 2026 Consensus):',
+        ffrGuide1: '<strong>Measurement Location:</strong> FFR-CT must be sampled <strong>2 cm distal</strong> to the downstream border of the focal stenosis.',
+        ffrGuide2: '<strong>FFR-CT &le; 0.75 (Modifier I+):</strong> Lesion-specific ischemia positive — refer for invasive coronary angiography (ICA).',
+        ffrGuide3: '<strong>FFR-CT 0.76 – 0.80 (Modifier I+/-):</strong> Borderline gray zone — integrate <strong>&Delta;FFR (&ge;0.06)</strong>, proximal location, and symptoms.',
+        ffrGuide4: '<strong>FFR-CT &gt; 0.80 (Modifier I-):</strong> Ischemia negative — safely defer ICA and manage with Optimal Medical Therapy (OMT).',
+        t5Title: 'Non-Coronary Cardiac Structures & Extracardiac Thoracic Findings',
+        t5Sub: 'Mandatory SCCT 2026 review: remote MI signs, chambers, valves, great vessels & lungs',
+        lblMyoTitle: 'Myocardium & Remote Myocardial Infarction Signs (SCCT 2026)',
+        myoNorm: 'Normal Myocardium (Homogeneous wall thickness & attenuation)',
+        myoThin: 'Myocardial Wall Thinning / LV Aneurysm',
+        myoCalc: 'Subendocardial Calcification / LV Apical Thrombus',
+        lblChambers: 'Cardiac Chambers',
+        chNorm: 'Normal Chamber Sizes',
+        chLa: 'Left Atrial (LA) Enlargement',
+        chLv: 'Left Ventricular (LV) Enlargement',
+        chLvh: 'Left Ventricular Hypertrophy (LVH)',
+        lblValves: 'Aortic & Mitral Valves',
+        vlNorm: 'Normal (Tricuspid Aortic Valve)',
+        vlAvMild: 'Mild Aortic Valve Calcification',
+        vlAvSev: 'Severe Aortic Valve Calcification',
+        vlBav: 'Bicuspid Aortic Valve (BAV)',
+        vlMac: 'Mitral Annular Calcification (MAC)',
+        lblPericardium: 'Pericardium',
+        pcNorm: 'Normal (No Effusion)',
+        pcMin: 'Minimal Physiological Pericardial Effusion',
+        pcMod: 'Moderate-to-Large Pericardial Effusion',
+        pcCalc: 'Pericardial Calcification / Thickening',
+        lblAorta: 'Ascending Aorta (mm)',
+        lblExtracardiac: 'Extracardiac Thoracic Findings (Lungs, Mediastinum, Chest Wall & Upper Abdomen)',
+        svgMapTitle: 'Interactive 18-Segment SCCT Map',
+        svgClickHint: 'CLICK SEGMENT TO EDIT',
+        cadCardLabel: 'Complete SCCT 2026 / CAD-RADS 2.0 Classification',
+        recHeader: 'Clinical Management Recommendation (SCCT 2026 & CAD-RADS 2.0)',
+        reportCardTitle: 'Structured CCTA Report',
+        repMode1: '1. Concise Report (SCCT 2026)',
+        repMode2: '2. Comprehensive Detailed Report',
+        repMode3: '3. Impression & CAD-RADS 2.0 Summary',
+        noModifiers: 'No Additional Modifiers',
+        pathwayStableBadge: 'Stable Chest Pain',
+        pathwayAcuteBadge: 'Acute Chest Pain (ED)',
+        toastCopied: 'CCTA Report (English) copied to clipboard!',
+        toastLang: 'Interface & report language switched to English (EN).'
+      }
+    };
+
+    const SCCT_SEGMENTS = [
+      { id: 5,  code: 'LM',    vessel: 'LM',  name: 'Left Main (LM)' },
+      { id: 6,  code: 'pLAD',  vessel: 'LAD', name: 'Proximal LAD' },
+      { id: 7,  code: 'mLAD',  vessel: 'LAD', name: 'Mid LAD' },
+      { id: 8,  code: 'dLAD',  vessel: 'LAD', name: 'Distal LAD' },
+      { id: 9,  code: 'D1',    vessel: 'LAD', name: 'First Diagonal (D1)' },
+      { id: 10, code: 'D2',    vessel: 'LAD', name: 'Second Diagonal (D2)' },
+      { id: 17, code: 'RI',    vessel: 'LCx', name: 'Ramus Intermedius (RI)' },
+      { id: 11, code: 'pLCx',  vessel: 'LCx', name: 'Proximal LCx' },
+      { id: 12, code: 'OM1',   vessel: 'LCx', name: 'First Obtuse Marginal (OM1)' },
+      { id: 13, code: 'mLCx',  vessel: 'LCx', name: 'Mid / Distal LCx' },
+      { id: 14, code: 'OM2',   vessel: 'LCx', name: 'Second Obtuse Marginal (OM2)' },
+      { id: 15, code: 'L-PDA', vessel: 'LCx', name: 'Left PDA (L-PDA)' },
+      { id: 18, code: 'L-PLB', vessel: 'LCx', name: 'Left Posterolateral (L-PLB)' },
+      { id: 1,  code: 'pRCA',  vessel: 'RCA', name: 'Proximal RCA' },
+      { id: 2,  code: 'mRCA',  vessel: 'RCA', name: 'Mid RCA' },
+      { id: 3,  code: 'dRCA',  vessel: 'RCA', name: 'Distal RCA' },
+      { id: 4,  code: 'R-PDA', vessel: 'RCA', name: 'Right PDA (R-PDA)' },
+      { id: 16, code: 'R-PLB', vessel: 'RCA', name: 'Right Posterolateral (R-PLB)' }
+    ];
+
+    const SVG_PATHS = {
+      5:  { d: 'M 244 46 L 285 62', lx: 263, ly: 46 },
+      6:  { d: 'M 285 62 L 325 102', lx: 318, ly: 76 },
+      7:  { d: 'M 325 102 L 352 168', lx: 356, ly: 135 },
+      8:  { d: 'M 352 168 L 368 248', lx: 382, ly: 215 },
+      9:  { d: 'M 325 102 L 392 126', lx: 405, ly: 120 },
+      10: { d: 'M 352 168 L 408 192', lx: 422, ly: 188 },
+      17: { d: 'M 285 62 L 306 136', lx: 294, ly: 118 },
+      11: { d: 'M 285 62 L 266 130', lx: 252, ly: 96 },
+      12: { d: 'M 266 130 L 298 188', lx: 306, ly: 168 },
+      13: { d: 'M 266 130 L 245 198', lx: 228, ly: 168 },
+      14: { d: 'M 255 166 L 282 224', lx: 294, ly: 218 },
+      15: { d: 'M 245 198 L 248 268', lx: 265, ly: 255 },
+      18: { d: 'M 245 198 L 218 248', lx: 204, ly: 245 },
+      1:  { d: 'M 196 46 C 145 55, 118 82, 114 115', lx: 128, ly: 66 },
+      2:  { d: 'M 114 115 C 108 152, 112 184, 126 212', lx: 92, ly: 165 },
+      3:  { d: 'M 126 212 C 138 234, 160 246, 184 248', lx: 136, ly: 244 },
+      4:  { d: 'M 184 248 L 195 294', lx: 212, ly: 288 },
+      16: { d: 'M 184 248 L 152 284', lx: 134, ly: 286 }
+    };
+
+    const DEFAULT_TEXTS = {
+      indication: {
+        id: 'Evaluasi nyeri dada atipikal / stratifikasi risiko PJK',
+        en: 'Evaluation of atypical chest pain / CAD risk stratification'
+      },
+      extracardiac: {
+        id: 'Parenkim paru, pleura, mediastinum, dan struktur tulang toraks yang tervisualisasi dalam batas normal.',
+        en: 'Visualized lung parenchyma, pleura, mediastinum, and thoracic osseous structures are unremarkable.'
+      }
+    };
+
+    let state = {
+      lang: 'id', // 'id' | 'en'
+      activeTab: 1,
+      vesselFilter: 'ALL',
+      selectedSegId: 6,
+      pathway: 'stable',
+      indication: DEFAULT_TEXTS.indication.id,
+      indicationCustom: false,
+      protocol: 'Prospective ECG-triggered axial',
+      scannerTech: 'Energy-Integrating Detector (EID) Wide-Detector',
+      hr: 58,
+      dlp: 180,
+      kFactor: 0.014,
+      betaBlocker: true,
+      nitro: true,
+      likert: 4,
+      artifacts: { motion: false, step: false, blooming: false, opacification: false },
+      cacsPerformed: true,
+      cacs: { lm: 0, lad: 0, lcx: 0, rca: 0 },
+      dominance: 'Right',
+      segments: {},
+      grafts: [],
+      exceptions: { anomaly: false, scad: false, aneurysm: false, bridging: false, fistula: false, vasculitis: false },
+      ffr: { performed: false, measurements: [], stressCtp: 'none' },
+      nonCor: {
+        myoNormal: true,
+        myoFatty: false,
+        myoThinning: false,
+        myoCalc: false,
+        chambers: 'normal',
+        valves: 'normal',
+        pericardium: 'normal',
+        aortaMm: 32.0,
+        mpaMm: 24.5,
+        extracardiac: DEFAULT_TEXTS.extracardiac.id,
+        extracardiacCustom: false
+      }
+    };
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || (I18N.en && I18N.en[key]) || key;
+    }
+
+    function initDefaultSegments() {
+      const obj = {};
+      SCCT_SEGMENTS.forEach(s => {
+        obj[s.id] = {
+          stenosis: '0',
+          plaqueType: 'none',
+          hrp: { remodeling: false, lap: false, spotty: false, napkin: false },
+          hasStent: false,
+          stentStatus: 'patent'
+        };
+      });
+      state.segments = obj;
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      el.classList.remove('hidden');
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.classList.add('hidden'), 300);
+      }, 2500);
+    }
+
+    // ==================== CORE BILINGUAL ENGINE (ID | EN) ====================
+    function applyTranslationsToDOM() {
+      document.documentElement.lang = state.lang;
+
+      // Update Header Language Buttons
+      const idBtn = document.getElementById('langIdBtn');
+      const enBtn = document.getElementById('langEnBtn');
+      const activeMain = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white shadow-sm transition cursor-pointer';
+      const inactiveMain = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+      if (idBtn && enBtn) {
+        idBtn.className = state.lang === 'id' ? activeMain : inactiveMain;
+        enBtn.className = state.lang === 'en' ? activeMain : inactiveMain;
+      }
+
+      // Update Synced Report Panel Language Buttons
+      const repId = document.getElementById('repLangIdBtn');
+      const repEn = document.getElementById('repLangEnBtn');
+      const activeRep = 'px-2 py-1 rounded-md text-[11px] font-bold bg-cyan-600 text-white transition cursor-pointer';
+      const inactiveRep = 'px-2 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer';
+      if (repId && repEn) {
+        repId.className = state.lang === 'id' ? activeRep : inactiveRep;
+        repEn.className = state.lang === 'en' ? activeRep : inactiveRep;
+      }
+
+      // Subtitle
+      const sub = document.getElementById('appSubtitle');
+      if (sub) sub.textContent = t('appSubtitle');
+
+      // Translate all elements with [data-i18n]
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        const val = t(key);
+        if (val.includes('<strong>') || val.includes('<em>') || val.includes('&')) {
+          el.innerHTML = val;
+        } else {
+          el.textContent = val;
+        }
+      });
+
+      // Translate default clinical text inputs if user hasn't customized them manually
+      if (!state.indicationCustom) {
+        state.indication = DEFAULT_TEXTS.indication[state.lang];
+        const indInput = document.getElementById('indicationText');
+        if (indInput) indInput.value = state.indication;
+      }
+      if (!state.nonCor.extracardiacCustom) {
+        state.nonCor.extracardiac = DEFAULT_TEXTS.extracardiac[state.lang];
+        const extInput = document.getElementById('extracardiacInput');
+        if (extInput) extInput.value = state.nonCor.extracardiac;
+      }
+    }
+
+    function setLanguage(lang) {
+      if (lang !== 'id' && lang !== 'en') return;
+      state.lang = lang;
+      applyTranslationsToDOM();
+      renderGrafts();
+      syncFfrUI();
+      syncNonCorUI();
+      refreshAll();
+      showToast(t('toastLang'));
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+      document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+    }
+
+    function copyReport() {
+      const ta = document.getElementById('reportOutput');
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast(t('toastCopied'));
+      } catch (e) {
+        showToast('Clipboard copy failed. Please copy manually.');
+      }
+    }
+
+    function switchTab(num) {
+      state.activeTab = num;
+      for (let i = 1; i <= 5; i++) {
+        const panel = document.getElementById(`tabPanel${i}`);
+        const btn = document.getElementById(`tabBtn${i}`);
+        if (i === num) {
+          panel.classList.remove('hidden');
+          btn.className = 'tab-btn px-2.5 py-2.5 rounded-xl text-xs font-bold bg-cyan-600 text-white shadow-sm transition text-center leading-tight cursor-pointer';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'tab-btn px-2.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-center leading-tight cursor-pointer';
+        }
+      }
+    }
+
+    function updateState(key, val) {
+      state[key] = val;
+      if (key === 'indication') state.indicationCustom = true;
+      refreshAll();
+    }
+
+    function toggleArtifact(key, checked) {
+      state.artifacts[key] = checked;
+      refreshAll();
+    }
+
+    function updateCacs(vessel, val) {
+      state.cacs[vessel] = Math.max(0, isNaN(val) ? 0 : val);
+      refreshAll();
+    }
+
+    function setVesselFilter(flt) {
+      state.vesselFilter = flt;
+      document.querySelectorAll('.flt-btn').forEach(b => {
+        b.className = 'flt-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer';
+      });
+      const active = document.getElementById(`flt${flt}`);
+      if (active) active.className = 'flt-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white cursor-pointer';
+      renderSegmentGrid();
+    }
+
+    function selectSegment(id, switchToTab3 = false) {
+      state.selectedSegId = id;
+      if (switchToTab3 && state.activeTab !== 3) switchTab(3);
+      syncSegmentEditor();
+      refreshAll();
+    }
+
+    function updateActiveSeg(field, val) {
+      const seg = state.segments[state.selectedSegId];
+      if (!seg) return;
+      seg[field] = val;
+      if (field === 'stenosis' && val !== '0' && val !== 'N' && seg.plaqueType === 'none') {
+        seg.plaqueType = 'mixed';
+      } else if (field === 'stenosis' && val === '0') {
+        seg.plaqueType = 'none';
+      }
+      syncSegmentEditor();
+      refreshAll();
+    }
+
+    function updateActiveSegHrp(feat, checked) {
+      const seg = state.segments[state.selectedSegId];
+      if (!seg) return;
+      seg.hrp[feat] = checked;
+      syncSegmentEditor();
+      refreshAll();
+    }
+
+    function resetCurrentSegment() {
+      state.segments[state.selectedSegId] = {
+        stenosis: '0',
+        plaqueType: 'none',
+        hrp: { remodeling: false, lap: false, spotty: false, napkin: false },
+        hasStent: false,
+        stentStatus: 'patent'
+      };
+      syncSegmentEditor();
+      refreshAll();
+      showToast(state.lang === 'id' ? 'Segmen direset ke normal (0%).' : 'Segment reset to normal (0%).');
+    }
+
+    function addGraft(presetGraft = null) {
+      state.grafts.push(presetGraft || {
+        id: Date.now() + Math.random(),
+        type: 'LIMA',
+        target: 'mLAD (Seg 7)',
+        status: 'patent'
+      });
+      renderGrafts();
+      refreshAll();
+    }
+
+    function updateGraft(idx, field, val) {
+      if (!state.grafts[idx]) return;
+      state.grafts[idx][field] = val;
+      refreshAll();
+    }
+
+    function removeGraft(idx) {
+      state.grafts.splice(idx, 1);
+      renderGrafts();
+      refreshAll();
+    }
+
+    function toggleException(key, checked) {
+      state.exceptions[key] = checked;
+      refreshAll();
+    }
+
+    function updateFfrState(field, val) {
+      state.ffr[field] = val;
+      if (field === 'performed' && val && state.ffr.measurements.length === 0) {
+        addFfrMeasurement();
+        return;
+      }
+      syncFfrUI();
+      refreshAll();
+    }
+
+    function addFfrMeasurement(preset = null) {
+      state.ffr.performed = true;
+      document.getElementById('ffrPerformedCheck').checked = true;
+      state.ffr.measurements.push(preset || { segId: 6, ffrValue: 0.78, deltaFfr: 0.08 });
+      syncFfrUI();
+      refreshAll();
+    }
+
+    function updateFfrItem(idx, field, val) {
+      if (!state.ffr.measurements[idx]) return;
+      state.ffr.measurements[idx][field] = val;
+      syncFfrUI();
+      refreshAll();
+    }
+
+    function removeFfrItem(idx) {
+      state.ffr.measurements.splice(idx, 1);
+      syncFfrUI();
+      refreshAll();
+    }
+
+    function toggleMyo(key, checked) {
+      if (key === 'normal' && checked) {
+        state.nonCor.myoNormal = true;
+        state.nonCor.myoFatty = false;
+        state.nonCor.myoThinning = false;
+        state.nonCor.myoCalc = false;
+      } else if (key !== 'normal' && checked) {
+        state.nonCor.myoNormal = false;
+        state.nonCor['myo' + key.charAt(0).toUpperCase() + key.slice(1)] = true;
+      } else {
+        state.nonCor['myo' + key.charAt(0).toUpperCase() + key.slice(1)] = checked;
+        if (!state.nonCor.myoFatty && !state.nonCor.myoThinning && !state.nonCor.myoCalc) {
+          state.nonCor.myoNormal = true;
+        }
+      }
+      syncNonCorUI();
+      refreshAll();
+    }
+
+    function updateNonCor(field, val) {
+      state.nonCor[field] = val;
+      if (field === 'extracardiac') state.nonCor.extracardiacCustom = true;
+      syncNonCorUI();
+      refreshAll();
+    }
+
+    function syncAllInputsFromState() {
+      document.getElementById('clinicalPathway').value = state.pathway;
+      document.getElementById('indicationText').value = state.indication;
+      document.getElementById('scanProtocol').value = state.protocol;
+      document.getElementById('scannerTech').value = state.scannerTech;
+      document.getElementById('hrInput').value = state.hr;
+      document.getElementById('dlpInput').value = state.dlp;
+      document.getElementById('kFactorSelect').value = String(state.kFactor);
+      document.getElementById('betaBlockerCheck').checked = state.betaBlocker;
+      document.getElementById('nitroCheck').checked = state.nitro;
+
+      const likertRadio = document.querySelector(`input[name="likert"][value="${state.likert}"]`);
+      if (likertRadio) likertRadio.checked = true;
+
+      document.getElementById('artMotion').checked = state.artifacts.motion;
+      document.getElementById('artStep').checked = state.artifacts.step;
+      document.getElementById('artBlooming').checked = state.artifacts.blooming;
+      document.getElementById('artOpac').checked = state.artifacts.opacification;
+
+      document.getElementById('cacsPerformedCheck').checked = state.cacsPerformed;
+      document.getElementById('cacsLm').value = state.cacs.lm;
+      document.getElementById('cacsLad').value = state.cacs.lad;
+      document.getElementById('cacsLcx').value = state.cacs.lcx;
+      document.getElementById('cacsRca').value = state.cacs.rca;
+
+      document.getElementById('dominanceSelect').value = state.dominance;
+
+      document.getElementById('excAnomaly').checked = state.exceptions.anomaly;
+      document.getElementById('excScad').checked = state.exceptions.scad;
+      document.getElementById('excAneurysm').checked = state.exceptions.aneurysm;
+      document.getElementById('excBridging').checked = state.exceptions.bridging;
+      document.getElementById('excFistula').checked = state.exceptions.fistula;
+      document.getElementById('excVasculitis').checked = state.exceptions.vasculitis;
+
+      syncSegmentEditor();
+      renderGrafts();
+      syncFfrUI();
+      syncNonCorUI();
+    }
+
+    function syncSegmentEditor() {
+      const meta = SCCT_SEGMENTS.find(s => s.id === state.selectedSegId) || SCCT_SEGMENTS[1];
+      const seg = state.segments[meta.id];
+      const prefix = state.lang === 'en' ? 'Segment' : 'Segmen';
+      document.getElementById('activeSegHeader').textContent = `${prefix} ${meta.id} — ${meta.name} (${meta.code})`;
+      document.getElementById('segStenosis').value = seg.stenosis;
+      document.getElementById('segPlaqueType').value = seg.plaqueType;
+
+      document.getElementById('hrpRemodel').checked = seg.hrp.remodeling;
+      document.getElementById('hrpLap').checked = seg.hrp.lap;
+      document.getElementById('hrpSpotty').checked = seg.hrp.spotty;
+      document.getElementById('hrpNapkin').checked = seg.hrp.napkin;
+
+      const hrpCount = Object.values(seg.hrp).filter(Boolean).length;
+      document.getElementById('hrpCountText').textContent = `${hrpCount} / 4`;
+      document.getElementById('activeSegHrpBadge').classList.toggle('hidden', hrpCount < 2);
+
+      document.getElementById('segHasStent').checked = seg.hasStent;
+      document.getElementById('segStentStatus').value = seg.stentStatus;
+      const stentBox = document.getElementById('stentStatusBox');
+      stentBox.classList.toggle('opacity-45', !seg.hasStent);
+      stentBox.classList.toggle('pointer-events-none', !seg.hasStent);
+    }
+
+    function renderSegmentGrid() {
+      const grid = document.getElementById('segmentSelectorGrid');
+      const filtered = state.vesselFilter === 'ALL'
+        ? SCCT_SEGMENTS
+        : SCCT_SEGMENTS.filter(s => s.vessel === state.vesselFilter);
+
+      grid.innerHTML = filtered.map(meta => {
+        const seg = state.segments[meta.id];
+        const isSel = meta.id === state.selectedSegId;
+        const stLabel = seg.stenosis === '0' ? '0%' : seg.stenosis === '1' ? '1-24%' : seg.stenosis === '2' ? '25-49%' : seg.stenosis === '3' ? '50-69%' : seg.stenosis === '4' ? '70-99%' : seg.stenosis === '5' ? '100%' : 'N';
+        const hasHrp = Object.values(seg.hrp).filter(Boolean).length >= 2;
+
+        let dotColor = 'bg-slate-400';
+        if (seg.stenosis === '1') dotColor = 'bg-emerald-400';
+        else if (seg.stenosis === '2') dotColor = 'bg-sky-400';
+        else if (seg.stenosis === '3') dotColor = 'bg-amber-400';
+        else if (seg.stenosis === '4') dotColor = 'bg-rose-500';
+        else if (seg.stenosis === '5') dotColor = 'bg-red-700';
+        else if (seg.stenosis === 'N') dotColor = 'bg-purple-400';
+
+        const btnCls = isSel
+          ? 'border-cyan-500 bg-cyan-500/15 ring-1 ring-cyan-500/40'
+          : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800';
+
+        return `
+          <button type="button" onclick="selectSegment(${meta.id})" class="p-2 rounded-xl border text-left transition cursor-pointer ${btnCls}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-mono font-bold text-slate-900 dark:text-white">${meta.id}. ${meta.code}</span>
+              <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+            </div>
+            <div class="flex items-center justify-between mt-0.5 text-[10px] font-mono text-slate-500">
+              <span>${stLabel}</span>
+              <span>${hasHrp ? 'HRP' : ''}${seg.hasStent ? 'S' : ''}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderGrafts() {
+      const container = document.getElementById('graftListContainer');
+      if (state.grafts.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 italic">${t('noGraftText')}</div>`;
+        return;
+      }
+      const isEn = state.lang === 'en';
+      container.innerHTML = state.grafts.map((g, idx) => `
+        <div class="grid grid-cols-12 gap-2 items-center bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+          <select onchange="updateGraft(${idx}, 'type', this.value)" class="col-span-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-xs font-bold">
+            <option value="LIMA" ${g.type === 'LIMA' ? 'selected' : ''}>LIMA</option>
+            <option value="RIMA" ${g.type === 'RIMA' ? 'selected' : ''}>RIMA</option>
+            <option value="SVG" ${g.type === 'SVG' ? 'selected' : ''}>SVG</option>
+            <option value="Radial" ${g.type === 'Radial' ? 'selected' : ''}>Radial Art.</option>
+          </select>
+          <input type="text" value="${g.target}" onchange="updateGraft(${idx}, 'target', this.value)" placeholder="Target (e.g. mLAD)" class="col-span-4 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-xs font-medium" />
+          <select onchange="updateGraft(${idx}, 'status', this.value)" class="col-span-4 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-xs font-semibold">
+            <option value="patent" ${g.status === 'patent' ? 'selected' : ''}>Patent (0–49%)</option>
+            <option value="stenosis_50_69" ${g.status === 'stenosis_50_69' ? 'selected' : ''}>Stenosis 50–69%</option>
+            <option value="stenosis_70_99" ${g.status === 'stenosis_70_99' ? 'selected' : ''}>Stenosis 70–99%</option>
+            <option value="occluded" ${g.status === 'occluded' ? 'selected' : ''}>${isEn ? 'Occluded (100%)' : 'Oklusi (100%)'}</option>
+            <option value="non_evaluable" ${g.status === 'non_evaluable' ? 'selected' : ''}>${isEn ? 'Non-Evaluable' : 'Non-Evaluabel'}</option>
+          </select>
+          <button type="button" onclick="removeGraft(${idx})" class="col-span-1 text-rose-500 hover:text-rose-400 font-bold text-center cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function syncFfrUI() {
+      document.getElementById('ffrPerformedCheck').checked = state.ffr.performed;
+      document.getElementById('stressCtpSelect').value = state.ffr.stressCtp;
+      const box = document.getElementById('ffrBodyBox');
+      box.classList.toggle('opacity-45', !state.ffr.performed);
+      box.classList.toggle('pointer-events-none', !state.ffr.performed);
+
+      const list = document.getElementById('ffrListContainer');
+      if (state.ffr.measurements.length === 0) {
+        list.innerHTML = `<div class="text-xs text-slate-400 italic">${t('noFfrText')}</div>`;
+        return;
+      }
+
+      const isEn = state.lang === 'en';
+      list.innerHTML = state.ffr.measurements.map((m, idx) => {
+        const val = Number(m.ffrValue);
+        let badge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">I- (&gt;0.80)</span>`;
+        if (val <= 0.75) badge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-700 dark:text-rose-300">I+ (&le;0.75)</span>`;
+        else if (val <= 0.80) badge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">I+/- (0.76–0.80)</span>`;
+
+        const options = SCCT_SEGMENTS.map(s => `<option value="${s.id}" ${Number(m.segId) === s.id ? 'selected' : ''}>Seg ${s.id} (${s.code})</option>`).join('');
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 grid grid-cols-12 gap-2 items-center">
+            <div class="col-span-4">
+              <label class="block text-[10px] text-slate-400 mb-0.5">${isEn ? 'Target Lesion' : 'Lesi Target'}</label>
+              <select onchange="updateFfrItem(${idx}, 'segId', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-bold">
+                ${options}
+              </select>
+            </div>
+            <div class="col-span-3">
+              <label class="block text-[10px] text-slate-400 mb-0.5">FFR-CT (2cm distal)</label>
+              <input type="number" step="0.01" min="0.40" max="1.00" value="${m.ffrValue}" oninput="updateFfrItem(${idx}, 'ffrValue', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-mono font-bold" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[10px] text-slate-400 mb-0.5">${isEn ? 'Lesion ΔFFR' : 'ΔFFR Lesi'}</label>
+              <input type="number" step="0.01" min="0.00" max="0.50" value="${m.deltaFfr}" oninput="updateFfrItem(${idx}, 'deltaFfr', Number(this.value))" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-mono font-bold" />
+            </div>
+            <div class="col-span-2 text-center pt-3">${badge}</div>
+            <button type="button" onclick="removeFfrItem(${idx})" class="col-span-1 text-rose-500 font-bold pt-3 cursor-pointer">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function syncNonCorUI() {
+      document.getElementById('myoNormal').checked = state.nonCor.myoNormal;
+      document.getElementById('myoFatty').checked = state.nonCor.myoFatty;
+      document.getElementById('myoThinning').checked = state.nonCor.myoThinning;
+      document.getElementById('myoCalc').checked = state.nonCor.myoCalc;
+      document.getElementById('chambersSelect').value = state.nonCor.chambers;
+      document.getElementById('valvesSelect').value = state.nonCor.valves;
+      document.getElementById('pericardiumSelect').value = state.nonCor.pericardium;
+      document.getElementById('aortaInput').value = state.nonCor.aortaMm;
+      document.getElementById('mpaInput').value = state.nonCor.mpaMm;
+      document.getElementById('extracardiacInput').value = state.nonCor.extracardiac;
+
+      const isEn = state.lang === 'en';
+      const aoTag = document.getElementById('aortaStatusTag');
+      if (state.nonCor.aortaMm >= 45) {
+        aoTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-700 dark:text-rose-300';
+        aoTag.textContent = isEn ? 'Aneurysm (≥45 mm)' : 'Aneurisma (≥45 mm)';
+      } else if (state.nonCor.aortaMm >= 40) {
+        aoTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300';
+        aoTag.textContent = isEn ? 'Ectasia (40–44 mm)' : 'Ektasia (40–44 mm)';
+      } else {
+        aoTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        aoTag.textContent = 'Normal (<40 mm)';
+      }
+
+      const mpaTag = document.getElementById('mpaStatusTag');
+      if (state.nonCor.mpaMm > 29) {
+        mpaTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300';
+        mpaTag.textContent = isEn ? 'MPA Dilated (>29 mm)' : 'Dilatasi MPA (>29 mm)';
+      } else {
+        mpaTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        mpaTag.textContent = 'Normal (≤29 mm)';
+      }
+    }
+
+    // ==================== CLINICAL EVALUATION ENGINE ====================
+    function evaluateWorkstation() {
+      const effectiveDose = state.dlp * state.kFactor;
+      const ffrInvalidRisk = state.likert <= 2 || state.artifacts.motion || state.artifacts.step || state.artifacts.blooming || !state.nitro;
+
+      const totalCacs = state.cacsPerformed
+        ? (state.cacs.lm + state.cacs.lad + state.cacs.lcx + state.cacs.rca)
+        : 0;
+
+      let sis = 0;
+      let sss = 0;
+      let maxNativeStenosis = 0;
+      let hasNonDiag = false;
+      let hrpSegments = [];
+      let stentSegments = [];
+      let maxStentStenosis = 0;
+
+      SCCT_SEGMENTS.forEach(meta => {
+        const seg = state.segments[meta.id];
+        if (seg.stenosis === 'N') {
+          hasNonDiag = true;
+        } else {
+          const stNum = Number(seg.stenosis);
+          if (stNum >= 1) {
+            sis += 1;
+            sss += stNum <= 2 ? 1 : stNum === 3 ? 2 : 3;
+          }
+          if (stNum > maxNativeStenosis) maxNativeStenosis = stNum;
+        }
+
+        const hrpCnt = Object.values(seg.hrp).filter(Boolean).length;
+        if (hrpCnt >= 2) hrpSegments.push(meta);
+
+        if (seg.hasStent) {
+          stentSegments.push({ meta, status: seg.stentStatus });
+          if (seg.stentStatus === 'non_evaluable') hasNonDiag = true;
+          else if (seg.stentStatus === 'isr_mild') maxStentStenosis = Math.max(maxStentStenosis, 2);
+          else if (seg.stentStatus === 'isr_mod') maxStentStenosis = Math.max(maxStentStenosis, 3);
+          else if (seg.stentStatus === 'isr_severe') maxStentStenosis = Math.max(maxStentStenosis, 4);
+          else if (seg.stentStatus === 'occluded') maxStentStenosis = Math.max(maxStentStenosis, 5);
+        }
+      });
+
+      let maxGraftStenosis = 0;
+      state.grafts.forEach(g => {
+        if (g.status === 'non_evaluable') hasNonDiag = true;
+        else if (g.status === 'stenosis_50_69') maxGraftStenosis = Math.max(maxGraftStenosis, 3);
+        else if (g.status === 'stenosis_70_99') maxGraftStenosis = Math.max(maxGraftStenosis, 4);
+        else if (g.status === 'occluded') maxGraftStenosis = Math.max(maxGraftStenosis, 5);
+      });
+
+      let pRankFromCacs = 0;
+      if (state.cacsPerformed) {
+        if (totalCacs >= 1000) pRankFromCacs = 4;
+        else if (totalCacs >= 301) pRankFromCacs = 3;
+        else if (totalCacs >= 101) pRankFromCacs = 2;
+        else if (totalCacs >= 1) pRankFromCacs = 1;
+      }
+
+      let pRankFromSis = 0;
+      if (sis >= 8) pRankFromSis = 4;
+      else if (sis >= 5) pRankFromSis = 3;
+      else if (sis >= 3) pRankFromSis = 2;
+      else if (sis >= 1) pRankFromSis = 1;
+
+      const finalPRank = Math.max(pRankFromCacs, pRankFromSis);
+      const pCode = ['P0', 'P1', 'P2', 'P3', 'P4'][finalPRank];
+      const pLabel = ['Zero Plaque', 'Mild Plaque Burden', 'Moderate Plaque Burden', 'Severe Plaque Burden', 'Extensive Plaque Burden'][finalPRank];
+
+      const overallMaxStenosis = Math.max(maxNativeStenosis, maxStentStenosis, maxGraftStenosis);
+      const lmStenosis = state.segments[5].stenosis !== 'N' ? Number(state.segments[5].stenosis) : 0;
+      const ladSevere = [6, 7, 8, 9, 10].some(id => state.segments[id].stenosis !== 'N' && Number(state.segments[id].stenosis) >= 4);
+      const lcxSevere = [11, 12, 13, 14, 15, 17, 18].some(id => state.segments[id].stenosis !== 'N' && Number(state.segments[id].stenosis) >= 4);
+      const rcaSevere = [1, 2, 3, 4, 16].some(id => state.segments[id].stenosis !== 'N' && Number(state.segments[id].stenosis) >= 4);
+      const isThreeVesselSevere = ladSevere && lcxSevere && rcaSevere;
+
+      let cadBase = '0';
+      let cadTheme = 'emerald';
+      if (overallMaxStenosis === 0 && hasNonDiag) {
+        cadBase = 'N';
+        cadTheme = 'purple';
+      } else if (overallMaxStenosis === 5) {
+        cadBase = '5';
+        cadTheme = 'rose';
+      } else if (lmStenosis >= 3 || isThreeVesselSevere) {
+        cadBase = '4B';
+        cadTheme = 'rose';
+      } else if (overallMaxStenosis === 4) {
+        cadBase = '4A';
+        cadTheme = 'rose';
+      } else if (overallMaxStenosis === 3) {
+        cadBase = '3';
+        cadTheme = 'amber';
+      } else if (overallMaxStenosis === 2) {
+        cadBase = '2';
+        cadTheme = 'sky';
+      } else if (overallMaxStenosis === 1) {
+        cadBase = '1';
+        cadTheme = 'emerald';
+      }
+
+      const modifiers = [];
+      if (pCode !== 'P0') modifiers.push(pCode);
+      if (hasNonDiag && cadBase !== 'N') modifiers.push('N');
+      if (hrpSegments.length > 0) modifiers.push('HRP');
+
+      let ischemiaMod = null;
+      if (state.ffr.performed) {
+        const hasPosFfr = state.ffr.measurements.some(m => Number(m.ffrValue) <= 0.75);
+        const hasBorderFfr = state.ffr.measurements.some(m => Number(m.ffrValue) >= 0.76 && Number(m.ffrValue) <= 0.80);
+        const hasNegFfr = state.ffr.measurements.some(m => Number(m.ffrValue) > 0.80);
+
+        if (hasPosFfr || state.ffr.stressCtp === 'positive') ischemiaMod = 'I+';
+        else if (hasBorderFfr) ischemiaMod = 'I+/-';
+        else if (hasNegFfr || state.ffr.stressCtp === 'negative') ischemiaMod = 'I-';
+      }
+      if (ischemiaMod) modifiers.push(ischemiaMod);
+
+      if (stentSegments.length > 0) modifiers.push('S');
+      if (state.grafts.length > 0) modifiers.push('G');
+      if (Object.values(state.exceptions).some(Boolean)) modifiers.push('E');
+
+      const fullCadRadsCode = modifiers.length > 0
+        ? `CAD-RADS ${cadBase} / ${modifiers.join(' / ')}`
+        : `CAD-RADS ${cadBase}`;
+
+      return {
+        effectiveDose,
+        ffrInvalidRisk,
+        totalCacs,
+        sis,
+        sss,
+        pCode,
+        pLabel,
+        cadBase,
+        cadTheme,
+        modifiers,
+        ischemiaMod,
+        fullCadRadsCode,
+        hrpSegments
+      };
+    }
+
+    function renderCoronarySVG() {
+      const isEn = state.lang === 'en';
+      document.getElementById('svgDominanceTag').textContent = `${state.dominance} Dominant`;
+      const activeMeta = SCCT_SEGMENTS.find(s => s.id === state.selectedSegId) || SCCT_SEGMENTS[1];
+      document.getElementById('svgSelectedTag').textContent = `${isEn ? 'Active' : 'Aktif'}: Seg ${activeMeta.id} (${activeMeta.code})`;
+
+      const segLayer = document.getElementById('svgSegmentsLayer');
+      const markerLayer = document.getElementById('svgMarkersLayer');
+      const graftLayer = document.getElementById('svgGraftsLayer');
+
+      const colorMap = { '0': '#64748b', '1': '#34d399', '2': '#38bdf8', '3': '#fbbf24', '4': '#f43f5e', '5': '#dc2626', 'N': '#c084fc' };
+      let segHtml = '';
+      let markerHtml = '';
+
+      SCCT_SEGMENTS.forEach(meta => {
+        const geom = SVG_PATHS[meta.id];
+        if (!geom) return;
+        const seg = state.segments[meta.id];
+        const isSel = meta.id === state.selectedSegId;
+        const strokeCol = colorMap[seg.stenosis] || '#64748b';
+
+        let opacity = 1.0;
+        if (state.dominance === 'Right' && (meta.id === 15 || meta.id === 18)) opacity = 0.25;
+        if (state.dominance === 'Left' && (meta.id === 4 || meta.id === 16)) opacity = 0.25;
+
+        const width = isSel ? 7.5 : (meta.id === 5 ? 6.5 : 5);
+        const dash = seg.stenosis === 'N' ? 'stroke-dasharray="4 3"' : '';
+
+        if (isSel) {
+          segHtml += `<path d="${geom.d}" fill="none" stroke="#22d3ee" stroke-width="11" stroke-linecap="round" opacity="0.35" />`;
+        }
+
+        segHtml += `
+          <path d="${geom.d}" fill="none" stroke="${strokeCol}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}" ${dash}
+                class="coronary-seg" onclick="selectSegment(${meta.id}, true)" />
+          <text x="${geom.lx}" y="${geom.ly}" fill="${isSel ? '#22d3ee' : '#cbd5e1'}" font-size="8.5" font-family="JetBrains Mono"
+                font-weight="${isSel ? 'bold' : 'normal'}" text-anchor="middle" opacity="${opacity}"
+                class="cursor-pointer" onclick="selectSegment(${meta.id}, true)">
+            ${meta.id}:${meta.code}
+          </text>
+        `;
+
+        const hasHrp = Object.values(seg.hrp).filter(Boolean).length >= 2;
+        if (seg.hasStent) {
+          markerHtml += `<rect x="${geom.lx - 11}" y="${geom.ly + 3}" width="11" height="10" rx="2" fill="#4f46e5" /><text x="${geom.lx - 5.5}" y="${geom.ly + 10.5}" fill="#fff" font-size="7" font-family="JetBrains Mono" font-weight="bold" text-anchor="middle">S</text>`;
+        }
+        if (hasHrp) {
+          markerHtml += `<rect x="${geom.lx + 1}" y="${geom.ly + 3}" width="18" height="10" rx="2" fill="#e11d48" /><text x="${geom.lx + 10}" y="${geom.ly + 10.5}" fill="#fff" font-size="6.5" font-family="JetBrains Mono" font-weight="bold" text-anchor="middle">HRP</text>`;
+        }
+      });
+
+      let graftHtml = '';
+      state.grafts.forEach((g, idx) => {
+        const yOff = 24 + idx * 14;
+        const gCol = g.status === 'occluded' ? '#ef4444' : g.status.startsWith('stenosis') ? '#f59e0b' : '#818cf8';
+        graftHtml += `
+          <path d="M 200 ${yOff} Q 290 ${yOff + 10} 348 158" fill="none" stroke="${gCol}" stroke-width="2.5" stroke-dasharray="5 3" />
+          <text x="345" y="${yOff + 6}" fill="${gCol}" font-size="8" font-family="JetBrains Mono" font-weight="bold">G:${g.type}→${g.target}</text>
+        `;
+      });
+
+      segLayer.innerHTML = segHtml;
+      markerLayer.innerHTML = markerHtml;
+      graftLayer.innerHTML = graftHtml;
+    }
+
+    function refreshAll() {
+      const ev = evaluateWorkstation();
+      const isEn = state.lang === 'en';
+
+      document.getElementById('effectiveDoseVal').textContent = `${ev.effectiveDose.toFixed(2)} mSv`;
+      document.getElementById('likertBadge').textContent = t(`likertBadge${state.likert}`);
+
+      const ffrAlert = document.getElementById('ffrValidityAlert');
+      if (ev.ffrInvalidRisk) {
+        ffrAlert.classList.remove('hidden');
+        ffrAlert.innerHTML = t('ffrWarn');
+      } else {
+        ffrAlert.classList.add('hidden');
+      }
+
+      document.getElementById('cacsInputsGrid').classList.toggle('opacity-45', !state.cacsPerformed);
+      document.getElementById('cacsInputsGrid').classList.toggle('pointer-events-none', !state.cacsPerformed);
+      document.getElementById('totalCacsDisplay').textContent = state.cacsPerformed ? ev.totalCacs : 'N/A';
+      document.getElementById('cacsCategoryLabel').textContent = !state.cacsPerformed
+        ? (isEn ? 'Not performed' : 'Tidak dilakukan')
+        : ev.totalCacs === 0 ? 'Zero Calcium' : ev.totalCacs <= 100 ? 'Mild (1–100)' : ev.totalCacs <= 300 ? 'Moderate (101–300)' : ev.totalCacs <= 999 ? 'Severe (301–999)' : 'Extensive (≥1000)';
+      document.getElementById('sisDisplay').textContent = `${ev.sis} / 18`;
+      document.getElementById('sssDisplay').textContent = `${ev.sss} / 54`;
+      document.getElementById('pCategoryDisplay').textContent = ev.pCode;
+      document.getElementById('pCategoryBasis').textContent = ev.pLabel;
+
+      syncSegmentEditor();
+      renderSegmentGrid();
+      document.getElementById('modEBadge').classList.toggle('hidden', !Object.values(state.exceptions).some(Boolean));
+
+      renderCoronarySVG();
+
+      const borderMap = { emerald: 'border-emerald-500/60', sky: 'border-sky-500/60', amber: 'border-amber-500/70', rose: 'border-rose-500/80', purple: 'border-purple-500/70' };
+      const textMap = { emerald: 'text-emerald-600 dark:text-emerald-400', sky: 'text-sky-600 dark:text-sky-400', amber: 'text-amber-600 dark:text-amber-400', rose: 'text-rose-600 dark:text-rose-400', purple: 'text-purple-600 dark:text-purple-400' };
+
+      document.getElementById('cadradsCard').className = `no-print rounded-2xl border-2 ${borderMap[ev.cadTheme]} bg-white dark:bg-slate-900 p-5 shadow-md space-y-3.5 transition-all`;
+      const codeEl = document.getElementById('finalCodeDisplay');
+      codeEl.className = `text-xl sm:text-2xl font-mono font-extrabold tracking-tight ${textMap[ev.cadTheme]} mt-0.5 break-words`;
+      codeEl.textContent = ev.fullCadRadsCode;
+
+      const cadDescId = {
+        '0': 'Tidak Tampak Plak Maupun Stenosis (0%)',
+        '1': 'Penyakit Koroner Minimal / Non-Obstruktif (1–24%)',
+        '2': 'Penyakit Koroner Ringan / Non-Obstruktif (25–49%)',
+        '3': 'Stenosis Koroner Sedang / Intermediate (50–69%)',
+        '4A': 'Stenosis Koroner Berat (70–99% pada 1–2 Pembuluh)',
+        '4B': 'Penyakit Koroner Berat Left Main (≥50%) atau 3-Vessel (≥70%)',
+        '5': 'Oklusi Total Koroner (100%) / Setidaknya 1 Segmen Oklusi',
+        'N': 'Studi Non-Diagnostik (Tidak Dapat Menyingkirkan Stenosis Obstruktif)'
+      };
+      const cadDescEn = {
+        '0': 'No Coronary Plaque or Stenosis (0%)',
+        '1': 'Minimal Non-Obstructive Coronary Artery Disease (1–24%)',
+        '2': 'Mild Non-Obstructive Coronary Artery Disease (25–49%)',
+        '3': 'Moderate / Intermediate Coronary Stenosis (50–69%)',
+        '4A': 'Severe Coronary Stenosis (70–99% in 1–2 Vessels)',
+        '4B': 'Severe Left Main (≥50%) or 3-Vessel Obstructive Disease (≥70%)',
+        '5': 'Total Coronary Occlusion (100%) / At Least 1 Occluded Segment',
+        'N': 'Non-Diagnostic Study (Obstructive CAD Cannot Be Excluded)'
+      };
+
+      document.getElementById('finalSeveritySubtitle').textContent = isEn ? cadDescEn[ev.cadBase] : cadDescId[ev.cadBase];
+      document.getElementById('pathwayBadge').textContent = state.pathway === 'acute' ? t('pathwayAcuteBadge') : t('pathwayStableBadge');
+
+      const modContainer = document.getElementById('activeModifiersBadges');
+      if (ev.modifiers.length === 0) {
+        modContainer.innerHTML = `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-500">${t('noModifiers')}</span>`;
+      } else {
+        modContainer.innerHTML = ev.modifiers.map(m => {
+          let cls = 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30';
+          if (m === 'HRP' || m === 'I+') cls = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
+          else if (m === 'E' || m === 'N') cls = 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30';
+          return `<span class="px-2 py-0.5 rounded-md text-[10.5px] font-mono font-bold border ${cls}">${m}</span>`;
+        }).join('');
+      }
+
+      document.getElementById('clinicalRecText').textContent = getClinicalRecommendation(ev, state.lang);
+      generateReportText(ev);
+    }
+
+    function getClinicalRecommendation(ev, lang) {
+      const isEn = lang === 'en';
+      const isAcute = state.pathway === 'acute';
+
+      if (ev.cadBase === 'N') {
+        return isEn
+          ? 'Non-diagnostic study due to technical artifacts: obstructive CAD cannot be excluded. Consider repeat CCTA after heart rate optimization or alternative functional ischemia testing.'
+          : 'Pemeriksaan non-diagnostik akibat artefak teknis: PJK obstruktif tidak dapat disingkirkan. Pertimbangkan pengulangan CCTA setelah optimalisasi denyut jantung atau uji iskemia fungsional alternatif.';
+      }
+      if (ev.cadBase === '0') {
+        return isEn
+          ? 'Reassurance; no further cardiac testing required. Evaluate non-coronary causes of symptoms and maintain standard primary prevention.'
+          : 'Penyakit jantung koroner obstruktif maupun plak aterosklerotik tersingkirkan (nilai prediksi negatif >99%). Evaluasi penyebab non-koroner serta pertahankan pencegahan primer standar.';
+      }
+      if (ev.cadBase === '1' || ev.cadBase === '2') {
+        const hrpNote = ev.hrpSegments.length > 0
+          ? (isEn ? ' Presence of High-Risk Plaque (HRP) warrants aggressive preventive pharmacotherapy (high-intensity statin/antiplatelet) and close clinical follow-up.' : ' Adanya High-Risk Plaque (HRP) merupakan indikasi terapi preventif agresif (statin intensitas tinggi / antiplatelet) dan pemantauan gejala lebih ketat.')
+          : '';
+        return (isEn
+          ? `Non-obstructive CAD (${ev.pLabel}): Initiate/optimize guideline-directed preventive therapy (statin, lifestyle modification). Invasive coronary angiography is not indicated.`
+          : `PJK non-obstruktif (${ev.pLabel}): Inisiasi atau optimalisasi terapi preventif berbasis panduan (statin, modifikasi faktor risiko). Angiografi koroner invasif tidak diindikasikan.`) + hrpNote;
+      }
+      if (ev.cadBase === '3') {
+        if (ev.ischemiaMod === 'I+') {
+          return isEn
+            ? 'Intermediate stenosis (50–69%) with POSITIVE lesion-specific ischemia (FFR-CT ≤0.75 / Stress CTP+): Invasive coronary angiography (ICA) with potential revascularization is recommended alongside OMT.'
+            : 'Stenosis intermediate (50–69%) disertai ISKEMIA POSITIF spesifik lesi (FFR-CT ≤0,75 / Stress CTP+): Direkomendasikan rujukan angiografi koroner invasif (ICA) dan pertimbangan revaskularisasi disertai terapi medis optimal.';
+        }
+        if (ev.ischemiaMod === 'I-') {
+          return isEn
+            ? 'Intermediate stenosis (50–69%) with NEGATIVE functional ischemia (FFR-CT >0.80): Defer invasive angiography; manage with Optimal Medical Therapy (OMT) and aggressive risk-factor control.'
+            : 'Stenosis intermediate (50–69%) dengan hasil fisiologi NEGATIF iskemia (FFR-CT >0,80): Tunda angiografi invasif; tatalaksana dengan Optimal Medical Therapy (OMT) dan kontrol faktor risiko ketat.';
+        }
+        return isEn
+          ? 'Intermediate stenosis (50–69%) without definitive functional testing: Consider lesion-specific FFR-CT (2 cm distal) or stress imaging to guide revascularization vs OMT.'
+          : 'Stenosis intermediate (50–69%) tanpa bukti fungsional konklusif: Pertimbangkan analisis FFR-CT (2 cm distal lesi) atau uji pencitraan stres fungsional untuk menentukan kebutuhan revaskularisasi.';
+      }
+      if (ev.cadBase === '4A') {
+        return isEn
+          ? 'Severe stenosis (70–99%): Consider invasive coronary angiography (ICA) or functional assessment (FFR-CT / stress imaging), particularly if symptomatic despite OMT.'
+          : 'Stenosis berat (70–99%): Pertimbangkan angiografi koroner invasif (ICA) atau evaluasi fungsional (FFR-CT / stress imaging), terutama bila pasien simtomatik meskipun telah mendapat terapi medis optimal.';
+      }
+      if (ev.cadBase === '4B') {
+        return isEn
+          ? 'High-risk anatomy (Left Main ≥50% or 3-vessel obstructive ≥70%): Invasive coronary angiography (ICA) and Heart Team evaluation for revascularization (PCI vs CABG) are strongly recommended.'
+          : 'Anatomi risiko tinggi (Left Main ≥50% atau penyakit obstruktif 3-pembuluh ≥70%): Sangat direkomendasikan rujukan segera angiografi koroner invasif (ICA) dan diskusi Heart Team untuk revaskularisasi (PCI vs CABG).';
+      }
+      return isAcute
+        ? (isEn ? 'Total coronary occlusion (100%) in acute chest pain setting: Urgent cardiology consultation and invasive coronary angiography to exclude acute thrombotic occlusion.' : 'Oklusi total koroner (100%) pada skenario nyeri dada akut: Konsultasi kardiologi segera dan angiografi koroner invasif untuk menyingkirkan oklusi trombotik akut.')
+        : (isEn ? 'Total coronary occlusion (100% / CTO): Consider invasive coronary angiography and myocardial viability / ischemia assessment to guide potential CTO revascularization vs OMT.' : 'Oklusi total koroner (100% / CTO): Pertimbangkan angiografi koroner invasif serta evaluasi viabilitas/iskemia miokard untuk menentukan indikasi revaskularisasi CTO vs OMT.');
+    }
+
+    function generateReportText(ev) {
+      const lang = state.lang;
+      const mode = document.getElementById('reportModeSelect').value;
+      const isEn = lang === 'en';
+
+      const stTextMapId = { '0': 'normal (0%)', '1': 'stenosis minimal (1–24%)', '2': 'stenosis ringan (25–49%)', '3': 'stenosis sedang (50–69%)', '4': 'stenosis berat (70–99%)', '5': 'oklusi total (100%)', 'N': 'non-diagnostik' };
+      const stTextMapEn = { '0': 'normal (0%)', '1': 'minimal stenosis (1–24%)', '2': 'mild stenosis (25–49%)', '3': 'moderate stenosis (50–69%)', '4': 'severe stenosis (70–99%)', '5': 'total occlusion (100%)', 'N': 'non-diagnostic' };
+      const stMap = isEn ? stTextMapEn : stTextMapId;
+
+      const plqMapId = { none: '', calcified: 'plak kalsifikasi', non_calcified: 'plak non-kalsifikasi', mixed: 'plak campuran (mixed)' };
+      const plqMapEn = { none: '', calcified: 'calcified plaque', non_calcified: 'non-calcified plaque', mixed: 'mixed plaque' };
+      const plqMap = isEn ? plqMapEn : plqMapId;
+
+      const buildVesselSummary = (vesselFilter, defaultNormalId, defaultNormalEn) => {
+        const segs = SCCT_SEGMENTS.filter(s => s.vessel === vesselFilter);
+        const abnormal = [];
+        segs.forEach(meta => {
+          const seg = state.segments[meta.id];
+          const hrpList = [];
+          if (seg.hrp.remodeling) hrpList.push('positive remodeling');
+          if (seg.hrp.lap) hrpList.push('low-attenuation plaque <30 HU');
+          if (seg.hrp.spotty) hrpList.push('spotty calcification');
+          if (seg.hrp.napkin) hrpList.push('napkin-ring sign');
+
+          if (seg.stenosis !== '0' || seg.hasStent || hrpList.length > 0) {
+            let line = `${isEn ? 'Segment' : 'Segmen'} ${meta.id} (${meta.code}): `;
+            if (seg.stenosis !== '0') {
+              line += `${plqMap[seg.plaqueType] ? plqMap[seg.plaqueType] + (isEn ? ' causing ' : ' menyebabkan ') : ''}${stMap[seg.stenosis]}`;
+            } else {
+              line += isEn ? 'no native stenosis' : 'tanpa stenosis natif';
+            }
+            if (hrpList.length >= 2) line += ` [HIGH-RISK PLAQUE: ${hrpList.join(', ')}]`;
+            if (seg.hasStent) line += ` [Stent: ${seg.stentStatus}]`;
+            abnormal.push(line);
+          }
+        });
+        if (abnormal.length === 0) return isEn ? defaultNormalEn : defaultNormalId;
+        return abnormal.join('; ') + '.';
+      };
+
+      const lmDesc = buildVesselSummary('LM', 'Normal, tanpa plak maupun stenosis.', 'Normal, no plaque or stenosis.');
+      const ladDesc = buildVesselSummary('LAD', 'Normal pada seluruh segmen (pLAD, mLAD, dLAD, D1, D2).', 'Normal throughout (pLAD, mLAD, dLAD, D1, D2).');
+      const lcxDesc = buildVesselSummary('LCx', 'Normal pada seluruh segmen (pLCx, OM1, m/dLCx, OM2, RI).', 'Normal throughout (pLCx, OM1, m/dLCx, OM2, RI).');
+      const rcaDesc = buildVesselSummary('RCA', 'Normal pada seluruh segmen (pRCA, mRCA, dRCA, R-PDA, R-PLB).', 'Normal throughout (pRCA, mRCA, dRCA, R-PDA, R-PLB).');
+
+      const graftText = state.grafts.length === 0
+        ? (isEn ? 'None.' : 'Tidak ada.')
+        : state.grafts.map(g => `${g.type} to ${g.target}: ${g.status}`).join('; ') + '.';
+
+      const activeExcs = [];
+      if (state.exceptions.anomaly) activeExcs.push('Anomalous coronary origin / malignant interarterial course');
+      if (state.exceptions.scad) activeExcs.push('Spontaneous coronary artery dissection (SCAD)');
+      if (state.exceptions.aneurysm) activeExcs.push('Coronary artery aneurysm / ectasia');
+      if (state.exceptions.bridging) activeExcs.push('Deep myocardial bridging');
+      if (state.exceptions.fistula) activeExcs.push('Coronary fistula');
+      if (state.exceptions.vasculitis) activeExcs.push('Coronary vasculitis');
+      const excText = activeExcs.length > 0 ? activeExcs.join('; ') : (isEn ? 'None.' : 'Tidak ada.');
+
+      let ffrText = isEn ? 'Not performed.' : 'Tidak dilakukan.';
+      if (state.ffr.performed) {
+        const mLines = state.ffr.measurements.map(m => {
+          const meta = SCCT_SEGMENTS.find(s => s.id === Number(m.segId)) || SCCT_SEGMENTS[1];
+          const val = Number(m.ffrValue).toFixed(2);
+          const status = Number(m.ffrValue) <= 0.75
+            ? (isEn ? 'POSITIVE ischemia (I+)' : 'POSITIF iskemia (I+)')
+            : Number(m.ffrValue) <= 0.80
+              ? 'Borderline (I+/-)'
+              : (isEn ? 'Negative ischemia (I-)' : 'Negatif iskemia (I-)');
+          return `Seg ${meta.id} (${meta.code}) 2 cm distal = ${val} (ΔFFR ${Number(m.deltaFfr).toFixed(2)}) -> ${status}`;
+        });
+        if (state.ffr.stressCtp !== 'none') mLines.push(`Stress CTP: ${state.ffr.stressCtp}`);
+        ffrText = mLines.length > 0 ? mLines.join('; ') + '.' : ffrText;
+      }
+
+      const artList = [];
+      if (state.artifacts.motion) artList.push('motion/blurring');
+      if (state.artifacts.step) artList.push('step-artifact');
+      if (state.artifacts.blooming) artList.push('calcium blooming');
+      if (state.artifacts.opacification) artList.push('suboptimal luminal opacification');
+      const artStr = artList.length > 0 ? artList.join(', ') : (isEn ? 'None (optimal diagnostic quality)' : 'Tidak ada (kualitas diagnostik optimal)');
+
+      const myoList = [];
+      if (state.nonCor.myoNormal) myoList.push(isEn ? 'Normal myocardial wall thickness and attenuation without remote MI signs' : 'Ketebalan dan atenuasi miokardium normal tanpa tanda infark lama');
+      if (state.nonCor.myoFatty) myoList.push('Subendocardial fatty metaplasia (remote MI)');
+      if (state.nonCor.myoThinning) myoList.push(isEn ? 'Myocardial wall thinning / LV aneurysm' : 'Penipisan dinding miokardium / aneurisma LV');
+      if (state.nonCor.myoCalc) myoList.push(isEn ? 'Subendocardial calcification / LV thrombus' : 'Kalsifikasi subendokardial / trombus LV');
+
+      const chMapId = { normal: 'Ukuran seluruh ruang jantung normal', la_dil: 'Dilatasi atrium kiri (LA)', lv_dil: 'Dilatasi ventrikel kiri (LV)', lvh: 'Hipertrofi ventrikel kiri (LVH)' };
+      const chMapEn = { normal: 'Normal cardiac chamber sizes', la_dil: 'Left atrial (LA) enlargement', lv_dil: 'Left ventricular (LV) enlargement', lvh: 'Left ventricular hypertrophy (LVH)' };
+      const chStr = isEn ? chMapEn[state.nonCor.chambers] : chMapId[state.nonCor.chambers];
+
+      const vlMapId = { normal: 'Katup aorta trikuspid tanpa kalsifikasi; katup mitral normal', av_mild: 'Kalsifikasi ringan katup aorta', av_sev: 'Kalsifikasi berat katup aorta', bav: 'Katup aorta bikuspid (BAV)', mac: 'Mitral annular calcification (MAC)' };
+      const vlMapEn = { normal: 'Tricuspid aortic valve without calcification; normal mitral valve', av_mild: 'Mild aortic valve calcification', av_sev: 'Severe aortic valve calcification', bav: 'Bicuspid aortic valve (BAV)', mac: 'Mitral annular calcification (MAC)' };
+      const vlStr = isEn ? vlMapEn[state.nonCor.valves] : vlMapId[state.nonCor.valves];
+
+      const pcMapId = { normal: 'Tidak tampak efusi maupun penebalan perikardium', eff_min: 'Efusi perikardium minimal', eff_mod: 'Efusi perikardium sedang–besar', calc: 'Kalsifikasi / penebalan perikardium' };
+      const pcMapEn = { normal: 'No pericardial effusion or thickening', eff_min: 'Minimal physiological pericardial effusion', eff_mod: 'Moderate-to-large pericardial effusion', calc: 'Pericardial calcification / thickening' };
+      const pcStr = isEn ? pcMapEn[state.nonCor.pericardium] : pcMapId[state.nonCor.pericardium];
+
+      const recText = getClinicalRecommendation(ev, lang);
+
+      let out = '';
+      if (mode === 'impression') {
+        out = isEn
+          ? `CORONARY CT ANGIOGRAPHY (CCTA) — IMPRESSION & CAD-RADS 2.0 SUMMARY\n\nCLASSIFICATION: ${ev.fullCadRadsCode}\n- Plaque Burden: ${ev.pCode} (${ev.pLabel}; Total CACS = ${state.cacsPerformed ? ev.totalCacs : 'N/A'}, SIS = ${ev.sis}/18)\n- High-Risk Plaque (HRP): ${ev.hrpSegments.length > 0 ? ev.hrpSegments.map(s => s.code).join(', ') : 'None'}\n- Functional Physiology: ${ffrText}\n\nCLINICAL RECOMMENDATION:\n${recText}`
+          : `CORONARY CT ANGIOGRAPHY (CCTA) — RINGKASAN KESAN & CAD-RADS 2.0\n\nKLASIFIKASI: ${ev.fullCadRadsCode}\n- Beban Plak: ${ev.pCode} (${ev.pLabel}; Total CACS = ${state.cacsPerformed ? ev.totalCacs : 'Tidak dilakukan'}, SIS = ${ev.sis}/18)\n- High-Risk Plaque (HRP): ${ev.hrpSegments.length > 0 ? ev.hrpSegments.map(s => s.code).join(', ') : 'Tidak ada'}\n- Evaluasi Fungsional: ${ffrText}\n\nREKOMENDASI KLINIS:\n${recText}`;
+      } else if (mode === 'concise') {
+        out = isEn
+          ? `CORONARY CT ANGIOGRAPHY (CCTA) REPORT (SCCT 2026 CONSENSUS)\n\nCLINICAL INDICATION:\n${state.indication} (${state.pathway === 'acute' ? 'Acute Chest Pain Pathway' : 'Stable Chest Pain Pathway'}).\n\nTECHNIQUE & IMAGE QUALITY:\n- Protocol: ${state.protocol} (${state.scannerTech}); Premedication: Beta-blocker (${state.betaBlocker ? 'Yes' : 'No'}), Nitroglycerin (${state.nitro ? 'Yes' : 'No'}); HR ${state.hr} bpm; DLP ${state.dlp} mGy·cm (${ev.effectiveDose.toFixed(2)} mSv).\n- Image Quality (Likert ${state.likert}/4): Artifacts: ${artStr}.\n\nCALCIUM SCORE & PLAQUE BURDEN:\n- Total Agatston Score: ${state.cacsPerformed ? ev.totalCacs : 'Not performed'} (LM: ${state.cacs.lm}, LAD: ${state.cacs.lad}, LCx: ${state.cacs.lcx}, RCA: ${state.cacs.rca}) | SIS: ${ev.sis}/18 | SSS: ${ev.sss}/54 -> ${ev.pCode} (${ev.pLabel}).\n\nCORONARY ARTERY FINDINGS (${state.dominance.toUpperCase()} DOMINANT):\n- Left Main (LM): ${lmDesc}\n- LAD: ${ladDesc}\n- LCx: ${lcxDesc}\n- RCA: ${rcaDesc}\n- Bypass Grafts (G): ${graftText}\n- Non-Atherosclerotic Exceptions (E): ${excText}\n- Functional Physiology (FFR-CT 2 cm distal / CTP): ${ffrText}\n\nNON-CORONARY CARDIAC & EXTRACARDIAC FINDINGS:\n- Myocardium & Chambers: ${myoList.join('; ')}; ${chStr}.\n- Valves & Pericardium: ${vlStr}; ${pcStr}.\n- Great Vessels & Thorax: Ascending aorta ${state.nonCor.aortaMm.toFixed(1)} mm; MPA ${state.nonCor.mpaMm.toFixed(1)} mm. ${state.nonCor.extracardiac}\n\nIMPRESSION:\n${ev.fullCadRadsCode}\nClinical Recommendation: ${recText}`
+          : `LAPORAN CORONARY CT ANGIOGRAPHY (CCTA) — KONSENSUS SCCT 2026\n\nINDIKASI KLINIS:\n${state.indication} (${state.pathway === 'acute' ? 'Jalur Nyeri Dada Akut / IGD' : 'Jalur Nyeri Dada Stabil'}).\n\nTEKNIK & KUALITAS CITRA:\n- Protokol: ${state.protocol} (${state.scannerTech}); Premedikasi: Beta-blocker (${state.betaBlocker ? 'Ya' : 'Tidak'}), Nitroglycerin (${state.nitro ? 'Ya' : 'Tidak'}); HR ${state.hr} bpm; DLP ${state.dlp} mGy·cm (${ev.effectiveDose.toFixed(2)} mSv).\n- Kualitas Citra (Likert ${state.likert}/4): Artefak: ${artStr}.\n\nCALCIUM SCORE (CACS) & PLAQUE BURDEN:\n- Total Agatston Score: ${state.cacsPerformed ? ev.totalCacs : 'Tidak dilakukan'} (LM: ${state.cacs.lm}, LAD: ${state.cacs.lad}, LCx: ${state.cacs.lcx}, RCA: ${state.cacs.rca}) | SIS: ${ev.sis}/18 | SSS: ${ev.sss}/54 -> ${ev.pCode} (${ev.pLabel}).\n\nTEMUAN ARTERI KORONER (DOMINANSI ${state.dominance.toUpperCase()}):\n- Left Main (LM): ${lmDesc}\n- Left Anterior Descending (LAD): ${ladDesc}\n- Left Circumflex (LCx): ${lcxDesc}\n- Right Coronary Artery (RCA): ${rcaDesc}\n- Bypass Grafts (G): ${graftText}\n- Non-Atherosclerotic Exceptions (E): ${excText}\n- Fisiologi Fungsional (FFR-CT 2 cm distal / CTP): ${ffrText}\n\nTEMUAN NON-KORONER KARDIAK & EKSTRAKARDIAK:\n- Miokardium & Ruang Jantung: ${myoList.join('; ')}; ${chStr}.\n- Katup & Perikardium: ${vlStr}; ${pcStr}.\n- Pembuluh Darah Besar & Ekstrakardiak: Aorta asendens ${state.nonCor.aortaMm.toFixed(1)} mm; Arteri pulmonalis utama ${state.nonCor.mpaMm.toFixed(1)} mm. ${state.nonCor.extracardiac}\n\nKESAN / KLASIFIKASI:\n${ev.fullCadRadsCode}\nRekomendasi Klinis: ${recText}`;
+      } else {
+        const all18Lines = SCCT_SEGMENTS.map(meta => {
+          const seg = state.segments[meta.id];
+          const hrpList = [];
+          if (seg.hrp.remodeling) hrpList.push('positive remodeling');
+          if (seg.hrp.lap) hrpList.push('LAP <30 HU');
+          if (seg.hrp.spotty) hrpList.push('spotty calcification');
+          if (seg.hrp.napkin) hrpList.push('napkin-ring sign');
+          const extra = [
+            seg.plaqueType !== 'none' ? plqMap[seg.plaqueType] : '',
+            hrpList.length >= 2 ? `HRP (${hrpList.join(', ')})` : '',
+            seg.hasStent ? `Stent: ${seg.stentStatus}` : ''
+          ].filter(Boolean).join(' | ');
+          return `  - Seg ${String(meta.id).padStart(2, '0')} (${meta.name}): ${stMap[seg.stenosis]}${extra ? ' [' + extra + ']' : ''}`;
+        }).join('\n');
+
+        out = isEn
+          ? `COMPREHENSIVE CORONARY CT ANGIOGRAPHY (CCTA) REPORT — SCCT 2026\n\n1. CLINICAL INDICATION & PATHWAY:\n${state.indication} (${state.pathway === 'acute' ? 'Acute Chest Pain' : 'Stable Chest Pain'}).\n\n2. ACQUISITION TECHNIQUE & IMAGE QUALITY:\n- Protocol & Scanner: ${state.protocol} | ${state.scannerTech}\n- Premedication & HR: Beta-blocker: ${state.betaBlocker ? 'Yes' : 'No'}, Sublingual NTG: ${state.nitro ? 'Yes' : 'No'} | Mean HR: ${state.hr} bpm\n- Radiation Dose: DLP = ${state.dlp} mGy·cm | Effective Dose (k=${state.kFactor}) = ${ev.effectiveDose.toFixed(2)} mSv\n- Likert Quality Score: ${state.likert}/4 | Artifacts: ${artStr}\n\n3. CORONARY ARTERY CALCIUM SCORE & QUANTITATIVE BURDEN:\n- Agatston Score: ${state.cacsPerformed ? ev.totalCacs : 'Not performed'} (LM ${state.cacs.lm}, LAD ${state.cacs.lad}, LCx ${state.cacs.lcx}, RCA ${state.cacs.rca})\n- SIS: ${ev.sis}/18 | SSS: ${ev.sss}/54 | Plaque Burden Category: ${ev.pCode} (${ev.pLabel})\n\n4. 18-SEGMENT SCCT CORONARY TREE (${state.dominance.toUpperCase()} DOMINANCE):\n${all18Lines}\n- Bypass Grafts (G): ${graftText}\n- Non-Atherosclerotic Exceptions (E): ${excText}\n\n5. NON-INVASIVE CORONARY PHYSIOLOGY (FFR-CT / STRESS CTP):\n- ${ffrText}\n\n6. NON-CORONARY CARDIAC & EXTRACARDIAC EVALUATION:\n- Myocardium: ${myoList.join('; ')}\n- Cardiac Chambers: ${chStr}\n- Valves & Pericardium: ${vlStr}; ${pcStr}\n- Great Vessels: Ascending Aorta = ${state.nonCor.aortaMm.toFixed(1)} mm; Main Pulmonary Artery = ${state.nonCor.mpaMm.toFixed(1)} mm\n- Extracardiac Thorax: ${state.nonCor.extracardiac}\n\n7. IMPRESSION & CAD-RADS 2.0 CLASSIFICATION:\n${ev.fullCadRadsCode}\nClinical Management: ${recText}`
+          : `LAPORAN LENGKAP CORONARY CT ANGIOGRAPHY (CCTA) — KONSENSUS SCCT 2026\n\n1. INDIKASI KLINIS & JALUR PASIEN:\n${state.indication} (${state.pathway === 'acute' ? 'Jalur Nyeri Dada Akut' : 'Jalur Nyeri Dada Stabil'}).\n\n2. TEKNIK AKUISISI & KUALITAS CITRA:\n- Protokol & Detektor: ${state.protocol} | ${state.scannerTech}\n- Premedikasi & HR: Beta-blocker: ${state.betaBlocker ? 'Ya' : 'Tidak'}, Nitroglycerin SL: ${state.nitro ? 'Ya' : 'Tidak'} | HR Rata-rata: ${state.hr} bpm\n- Dosis Radiasi: DLP = ${state.dlp} mGy·cm | Dosis Efektif (k=${state.kFactor}) = ${ev.effectiveDose.toFixed(2)} mSv\n- Skor Kualitas Likert: ${state.likert}/4 | Artefak: ${artStr}\n\n3. CALCIUM SCORE (CACS) & BEBAN PLAK KUMULATIF:\n- Skor Agatston: ${state.cacsPerformed ? ev.totalCacs : 'Tidak dilakukan'} (LM ${state.cacs.lm}, LAD ${state.cacs.lad}, LCx ${state.cacs.lcx}, RCA ${state.cacs.rca})\n- SIS: ${ev.sis}/18 | SSS: ${ev.sss}/54 | Kategori Plaque Burden: ${ev.pCode} (${ev.pLabel})\n\n4. EVALUASI RINCI 18-SEGMEN SCCT (DOMINANSI ${state.dominance.toUpperCase()}):\n${all18Lines}\n- Bypass Grafts (G): ${graftText}\n- Non-Atherosclerotic Exceptions (E): ${excText}\n\n5. FISIOLOGI KORONER NON-INVASIF (FFR-CT / STRESS CTP):\n- ${ffrText}\n\n6. EVALUASI NON-KORONER KARDIAK & EKSTRAKARDIAK:\n- Miokardium: ${myoList.join('; ')}\n- Ruang Jantung: ${chStr}\n- Katup & Perikardium: ${vlStr}; ${pcStr}\n- Pembuluh Darah Besar: Aorta Asendens = ${state.nonCor.aortaMm.toFixed(1)} mm; Main Pulmonary Artery = ${state.nonCor.mpaMm.toFixed(1)} mm\n- Ekstrakardiak Toraks: ${state.nonCor.extracardiac}\n\n7. KESAN & KLASIFIKASI CAD-RADS 2.0:\n${ev.fullCadRadsCode}\nRekomendasi Tata Laksana: ${recText}`;
+      }
+
+      document.getElementById('reportOutput').value = out;
+    }
+
+    function resetAll(silent = false) {
+      const keepLang = state.lang;
+      state.pathway = 'stable';
+      state.indication = DEFAULT_TEXTS.indication[keepLang];
+      state.indicationCustom = false;
+      state.protocol = 'Prospective ECG-triggered axial';
+      state.scannerTech = 'Energy-Integrating Detector (EID) Wide-Detector';
+      state.hr = 58;
+      state.dlp = 180;
+      state.kFactor = 0.014;
+      state.betaBlocker = true;
+      state.nitro = true;
+      state.likert = 4;
+      state.artifacts = { motion: false, step: false, blooming: false, opacification: false };
+      state.cacsPerformed = true;
+      state.cacs = { lm: 0, lad: 0, lcx: 0, rca: 0 };
+      state.dominance = 'Right';
+      state.grafts = [];
+      state.exceptions = { anomaly: false, scad: false, aneurysm: false, bridging: false, fistula: false, vasculitis: false };
+      state.ffr = { performed: false, measurements: [], stressCtp: 'none' };
+      state.nonCor = {
+        myoNormal: true, myoFatty: false, myoThinning: false, myoCalc: false,
+        chambers: 'normal', valves: 'normal', pericardium: 'normal',
+        aortaMm: 32.0, mpaMm: 24.5,
+        extracardiac: DEFAULT_TEXTS.extracardiac[keepLang],
+        extracardiacCustom: false
+      };
+      initDefaultSegments();
+      state.selectedSegId = 6;
+      syncAllInputsFromState();
+      applyTranslationsToDOM();
+      refreshAll();
+      if (!silent) showToast(keepLang === 'en' ? 'Workstation reset to normal (CAD-RADS 0).' : 'Workstation direset ke pengaturan normal (CAD-RADS 0).');
+    }
+
+    function applyPreset(key) {
+      const isEn = state.lang === 'en';
+      resetAll(true);
+      if (key === 'normal') {
+        showToast(isEn ? 'Preset 1: Normal / Zero Plaque (CAD-RADS 0) loaded.' : 'Preset 1: Normal / Zero Plaque (CAD-RADS 0) dimuat.');
+      } else if (key === 'hrp_nonobstructive') {
+        state.pathway = 'acute';
+        state.indication = isEn ? 'Acute non-ST elevation chest pain, negative serial troponins' : 'Nyeri dada akut non-ST elevasi, troponin serial normal';
+        state.indicationCustom = true;
+        state.cacs = { lm: 0, lad: 118, lcx: 24, rca: 15 };
+        state.segments[6] = {
+          stenosis: '2', plaqueType: 'mixed',
+          hrp: { remodeling: true, lap: true, spotty: true, napkin: false },
+          hasStent: false, stentStatus: 'patent'
+        };
+        state.segments[11] = {
+          stenosis: '1', plaqueType: 'calcified',
+          hrp: { remodeling: false, lap: false, spotty: false, napkin: false },
+          hasStent: false, stentStatus: 'patent'
+        };
+        state.selectedSegId = 6;
+        showToast('Preset 2: Non-Obstructive + High-Risk Plaque (CAD-RADS 2 / P2 / HRP).');
+      } else if (key === 'ffr_positive') {
+        state.pathway = 'stable';
+        state.indication = isEn ? 'Typical exertional angina' : 'Angina tipikal saat aktivitas ringan';
+        state.indicationCustom = true;
+        state.cacs = { lm: 0, lad: 145, lcx: 30, rca: 10 };
+        state.segments[6] = {
+          stenosis: '3', plaqueType: 'mixed',
+          hrp: { remodeling: true, lap: true, spotty: false, napkin: true },
+          hasStent: false, stentStatus: 'patent'
+        };
+        state.ffr = {
+          performed: true,
+          measurements: [{ segId: 6, ffrValue: 0.72, deltaFfr: 0.14 }],
+          stressCtp: 'none'
+        };
+        state.selectedSegId = 6;
+        showToast('Preset 3: Intermediate pLAD + Positive FFR-CT (CAD-RADS 3 / P2 / HRP / I+).');
+      } else if (key === 'severe_3vd') {
+        state.pathway = 'stable';
+        state.indication = isEn ? 'Exertional dyspnea & typical angina' : 'Sesak napas eksersional & nyeri dada tipikal';
+        state.indicationCustom = true;
+        state.cacs = { lm: 120, lad: 540, lcx: 280, rca: 310 };
+        state.segments[5] = { stenosis: '3', plaqueType: 'mixed', hrp: { remodeling: false, lap: false, spotty: false, napkin: false }, hasStent: false, stentStatus: 'patent' };
+        state.segments[6] = { stenosis: '4', plaqueType: 'mixed', hrp: { remodeling: true, lap: true, spotty: false, napkin: false }, hasStent: false, stentStatus: 'patent' };
+        state.segments[11] = { stenosis: '4', plaqueType: 'calcified', hrp: { remodeling: false, lap: false, spotty: false, napkin: false }, hasStent: false, stentStatus: 'patent' };
+        state.segments[2] = { stenosis: '4', plaqueType: 'mixed', hrp: { remodeling: false, lap: false, spotty: false, napkin: false }, hasStent: false, stentStatus: 'patent' };
+        state.selectedSegId = 5;
+        showToast('Preset 4: Severe 3-Vessel / Left Main Disease (CAD-RADS 4B / P4 / HRP).');
+      } else if (key === 'cabg_stent') {
+        state.pathway = 'stable';
+        state.indication = isEn ? 'Post-CABG graft & coronary stent patency evaluation' : 'Evaluasi patensi graft CABG & stent pasca-revaskularisasi';
+        state.indicationCustom = true;
+        state.cacs = { lm: 45, lad: 320, lcx: 180, rca: 210 };
+        state.segments[6] = { stenosis: '4', plaqueType: 'calcified', hrp: { remodeling: false, lap: false, spotty: false, napkin: false }, hasStent: false, stentStatus: 'patent' };
+        state.segments[1] = { stenosis: '2', plaqueType: 'mixed', hrp: { remodeling: false, lap: false, spotty: false, napkin: false }, hasStent: true, stentStatus: 'patent' };
+        state.grafts = [
+          { id: 1, type: 'LIMA', target: 'mLAD (Seg 7)', status: 'patent' },
+          { id: 2, type: 'SVG', target: 'OM1 (Seg 12)', status: 'stenosis_50_69' }
+        ];
+        state.selectedSegId = 1;
+        showToast('Preset 5: Post-CABG & Stent Evaluation (CAD-RADS 3 / P3 / S / G).');
+      } else if (key === 'anomalous_rca') {
+        state.pathway = 'stable';
+        state.indication = isEn ? 'Exertional syncope in young adult' : 'Sinkop saat olahraga pada pasien dewasa muda';
+        state.indicationCustom = true;
+        state.cacs = { lm: 0, lad: 12, lcx: 0, rca: 0 };
+        state.segments[1] = { stenosis: '1', plaqueType: 'non_calcified', hrp: { remodeling: false, lap: false, spotty: false, napkin: false }, hasStent: false, stentStatus: 'patent' };
+        state.exceptions.anomaly = true;
+        state.selectedSegId = 1;
+        showToast('Preset 6: Anomalous RCA Malignant Interarterial Course (CAD-RADS 1 / P1 / E).');
+      }
+
+      syncAllInputsFromState();
+      applyTranslationsToDOM();
+      refreshAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resetAll(true);
+      switchTab(1);
+    });
+  </script>
+</body>
+</html>
